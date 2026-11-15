@@ -1,9 +1,12 @@
 const express = require("express");
 const router = express.Router();
 const BoabrController = require("../Controller/Boabrcontroller");
-
-router.get("/", BoabrController.getBoabr);
-router.post("/",BoabrController.createBoabr);
-router.put("/", BoabrController.updateboabr);
-router.delete("/:id",BoabrController.deleteboabr)
+const auth = require("../Middleware/auth");
+const { requireRole, find } = require("../Middleware/access");
+router.get("/", auth, requireRole("viewer", find.project("query", "projectId")), BoabrController.getBoabr);
+router.post("/", auth, requireRole("member", find.project("body", "projectId")), BoabrController.createBoabr);
+router.put("/", auth, requireRole("member", find.board("body", "id")), BoabrController.updateboabr);
+router.delete("/:id", auth, requireRole("admin", find.board("params", "id")), BoabrController.deleteboabr);
+router.get("/:id", auth, requireRole("viewer", find.board("params", "id")), BoabrController.getBoardById);
+router.get("/:id/members", auth, requireRole("viewer", find.board("params", "id")), BoabrController.getMembers);
 module.exports = router;

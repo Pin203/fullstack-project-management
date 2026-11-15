@@ -1,26 +1,34 @@
 const pool = require("../config/db");
-
+const crypto = require("crypto");
 async function getAllWorkspaces() {
     const [rows] = await pool.query(
         "SELECT * FROM workspaces"
     );
-    return rows
+    return rows;
 }
-async function createWorkspaces(id, name) {
- const connection = await pool.getConnection();
+async function createWorkspaces(workspaceId, name, userId) {
+  const connection = await pool.getConnection();
   try {
     await connection.beginTransaction();
 
-    // Step 1: Thêm Workspace mới
+    // 1. Thêm workspace với ID đã được Controller sinh sẵn
     await connection.query(
       "INSERT INTO workspaces (id, name) VALUES (?, ?)",
-      [id, name]
+      [workspaceId, name]
     );
 
-    // Step 2: Tự động gắn quyền admin cho người tạo trong bảng memberships
+    // 2. Tự sinh một UUID riêng cho bảng memberships để làm khóa chính (id)
+    const membershipId = crypto.randomUUID();
+
+    // 3. Gắn quyền admin vào bảng memberships (có truyền đủ id, user_id, workspace_id, role)
     await connection.query(
-      "INSERT INTO memberships (user_id, workspace_id, role) VALUES (?, ?, ?)",
-      [userId, id, 'admin']
+      "INSERT INTO memberships (id, user_id, workspace_id, role) VALUES (?, ?, ?, ?)",
+      [membershipId, userId, workspaceId, 'admin']
+    );
+      // 4. Tạo sẵn 1 project mặc định (người dùng không thấy, chỉ để chứa bảng)
+    await connection.query(
+      "INSERT INTO projects (id, name, workspace_id) VALUES (?, ?, ?)",
+      [crypto.randomUUID(), "Mặc định", workspaceId]
     );
 
     await connection.commit();
@@ -32,13 +40,15 @@ async function createWorkspaces(id, name) {
     connection.release();
   }
 }
-async function updateWorkspaces(name,id) {
-     const [result] = await pool.query(
+
+async function updateWorkspaces(name, id) {
+   const [result] = await pool.query(
     "UPDATE Workspaces SET name = ? WHERE id = ?",
-    [ name,id]
-     )
-     return result.affectedRows
+    [name, id]
+   );
+   return result.affectedRows;
 }
+
 async function deleteWorkspaces(id) {
   const [result] = await pool.query(
     "DELETE FROM Workspaces WHERE id = ?",
@@ -46,4 +56,5 @@ async function deleteWorkspaces(id) {
   );
   return result.affectedRows;
 }
-module.exports = { getAllWorkspaces,createWorkspaces,updateWorkspaces,deleteWorkspaces };
+
+module.exports = { getAllWorkspaces, createWorkspaces, updateWorkspaces, deleteWorkspaces };

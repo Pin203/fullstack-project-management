@@ -21,9 +21,10 @@ async function getTask(req, res) {
 async function createTask(req, res) {
     try {
         // lấy giá trị 
-        const { id, title, boardId, assigneeId } = req.body;
+         const { id, title, boardId, assigneeId = null, status = "todo", position = 0 } = req.body;
         // gửi xuống model 
-        await Taskmodel.createTask(id, title, boardId, assigneeId);
+          await Taskmodel.createTask(id, title, boardId, assigneeId, status, position);
+
 
         res.status(201).json({ message: "Tạo task thành công" });
     } catch (err) {
@@ -32,23 +33,18 @@ async function createTask(req, res) {
 
 }
 async function updateTask(req, res) {
-    try {
-        // lấy giá trị 
-        const { id, title, assigneeId } = req.body;
-        // gửi xuống model 
-        if (!id) {
-            return res.status(400).json({ error: "Thiếu id task" });
-        }
-       const affected =  await Taskmodel.updateTask(id, title, assigneeId);
-       
-        if (affected === 0) {
-            return res.status(404).json({ message: "Không tìm thấy task để cập nhật" });
-        }
-        res.status(200).json({ message: "update thành công" });
-    } catch (err) {
-        res.status(500).json({ error: err.message });
+    
+  try {
+    const { id, ...fields } = req.body;
+    if (!id) return res.status(400).json({ error: "Thiếu id task" });
+    const affected = await Taskmodel.updateTask(id, fields, req.userId);
+    if (affected === 0) {
+      return res.status(404).json({ message: "Không tìm thấy task để cập nhật" });
     }
-
+    res.status(200).json({ message: "update thành công" });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 }
 async function deleteTask(req,res) {
     try{
@@ -65,7 +61,18 @@ async function deleteTask(req,res) {
     res.status(500).json({ error: err.message });
   }
 }
+async function reorderTasks(req, res) {
+  try {
+    const { items } = req.body;
+    if (!Array.isArray(items)) {
+      return res.status(400).json({ error: "Thiếu items" });
+    }
+    await Taskmodel.reorderTasks(req.body.items, req.userId);
+    res.status(200).json({ message: "Cập nhật thứ tự thành công" });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+}
 
 
-
-module.exports = { getTask, createTask,updateTask,deleteTask};
+module.exports = { getTask, createTask,updateTask,deleteTask, reorderTasks};

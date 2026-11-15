@@ -133,25 +133,7 @@ Mở địa chỉ Vite in ra terminal (mặc định `http://localhost:5173`).
 
 Địa chỉ gốc: `http://localhost:3000/api`. Các route có dấu 🔒 cần header `Authorization: Bearer <token>`.
 
-| Nhóm | Method | Đường dẫn | Chức năng |
-|---|---|---|---|
-| Users | POST | `/users/register` | Đăng ký |
-| | POST | `/users/login` | Đăng nhập, trả về token |
-| | POST | `/users/google` | Đăng nhập bằng Google |
-| Home | GET | `/home` 🔒 | Workspace của tôi kèm project, board |
-| Workspaces | GET / POST / PUT | `/works` 🔒 | Xem, tạo, đổi tên workspace |
-| | DELETE | `/works/:id` 🔒 | Xóa workspace |
-| Projects | GET / POST / PUT | `/project` 🔒 | Xem, tạo, sửa project |
-| | DELETE | `/project/:id` 🔒 | Xóa project |
-| Boards | GET / POST / PUT | `/boards` 🔒 | Xem, tạo, sửa board |
-| | DELETE | `/boards/:id` 🔒 | Xóa board |
-| Tasks | GET | `/tasks?boardId=...` | Xem task của một board |
-| | POST / PUT | `/tasks` 🔒 | Tạo, sửa task |
-| | DELETE | `/tasks/:id` 🔒 | Xóa task |
-| Membership | POST | `/membership/invite` 🔒 | Mời thành viên (chỉ admin) |
-| | GET | `/membership/:workspaceId` 🔒 | Danh sách thành viên |
-| | PUT | `/membership/:id` 🔒 | Đổi vai trò |
-| | DELETE | `/membership/:id` 🔒 | Xóa thành viên |
+
 
 Mã trạng thái thường gặp: `200` thành công, `201` tạo mới, `400` dữ liệu sai, `401` chưa đăng nhập hoặc token sai, `403` không đủ quyền, `404` không tìm thấy, `500` lỗi server.
 

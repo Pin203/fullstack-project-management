@@ -1,5 +1,5 @@
 const Workspacemodel = require('../Model/Workspacemodel')
-
+const crypto = require("crypto");
 async function getWorkspaces(req, res) {
   try {
     const workspaces = await Workspacemodel.getAllWorkspaces();
@@ -10,25 +10,37 @@ async function getWorkspaces(req, res) {
 }
 async function createWork(req, res) {
   try {
-    const { id, name } = req.body;
-    const userId = req.user.id;
-    await Workspacemodel.createWorkspaces(id, name, userId);
+    const { name } = req.body; // Chỉ cần nhận name từ frontend gửi lên
+    const userId = req.userId;  // Lấy ID của user đang đăng nhập từ middleware auth
+
+    // Gọi model và chỉ truyền name và userId xuống, để MySQL tự lo phần ID
+    
+    const workspaceId = crypto.randomUUID();
+    console.log("--> Đang tạo workspace:", { workspaceId, name, userId });
+    await Workspacemodel.createWorkspaces(workspaceId, name, userId);
+ 
     res.status(201).json({ message: "Tạo không gian thành công" });
   } catch (err) {
-    res.status(500).json({ error: err.message })
+    console.error("CHI TIẾT LỖI TẠO WORKSPACE:", err);
+    res.status(500).json({ error: err.message });
   }
 }
 async function updateWork(req, res) {
   try {
-    const { name, id } = req.body;
-    const affected = await Workspacemodel.updateWorkspaces(name, id);
+    const { name, id } = req.body; // Đã bổ sung lấy thêm id từ body
+    
+    if (!id || !name) {
+      return res.status(400).json({ message: "Thiếu id hoặc tên workspace" });
+    }
+
+    const affected = await Workspacemodel.updateWorkspaces(name, id); // Truyền đủ cả name và id xuống Model
      
     if (affected === 0) {
       return res.status(404).json({ message: "Không tìm thấy Workspaces để cập nhật" });
     }
     res.status(200).json({ message: "update thành công" });
   } catch (error) {
-    res.status(500).json({ error: err.message })
+    res.status(500).json({ error: error.message }); // Sửa err thành error
   }
 }
 async function deleteWork(req, res) {
@@ -41,7 +53,7 @@ async function deleteWork(req, res) {
       return res.status(404).json({ message: "Không tìm thấy Workspaces để xóa" });
     }
     res.status(200).json({ message: "xóa thành công" });
-  } catch (error) {
+  } catch (err) {
     res.status(500).json({ error: err.message })
   }
 }

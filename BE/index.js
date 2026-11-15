@@ -22,16 +22,19 @@ app.use("/api/tasks", taskRouter);
 const WorkspaceRouter = require("./Router/Workspacerouter")
 app.use("/api/works",WorkspaceRouter)
 const boarRouter = require("./Router/Boabrrouter")
-app.use("/api/boars", boarRouter) 
+app.use("/api/boards", boarRouter)
 const projectRouter = require("./Router/Projectrouter")
 app.use("/api/project", projectRouter ) 
 const membershipRouter = require("./Router/membershipRouter");
 app.use("/api/membership", membershipRouter);
 const userRouter = require("./Router/userRouter");
 app.use("/api/users", userRouter);
-
-
-
+const homeRouter = require("./Router/Homerouter");
+app.use("/api/home", homeRouter);
+const commentRouter = require("./Router/commentRouter");
+app.use("/api/comments", commentRouter);
+const activityRouter = require("./Router/Activityrouter");
+app.use("/api/activities", activityRouter);
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log(`Server chay tai http://localhost:${PORT}`);

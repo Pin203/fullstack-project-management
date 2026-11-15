@@ -48,6 +48,15 @@ async function updateboabr(req, res) {
     }
 
 }
+async function getBoardById(req, res) {
+  try {
+    const board = await Boabrmodel.getBoardById(req.params.id);
+    if (!board) return res.status(404).json({ message: "Không tìm thấy bảng" });
+    res.json({ ...board, role: req.role });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+}
 async function deleteboabr(req, res) {
   try {
     const {id} = req.params;
@@ -62,4 +71,11 @@ async function deleteboabr(req, res) {
     res.status(500).json({ error: err.message })
   }
 }
-module.exports = {getBoabr,createBoabr,updateboabr,deleteboabr};
+async function getMembers(req, res) {
+  try {
+    res.json(await Boabrmodel.getMembersByBoard(req.params.id));
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+}
+module.exports = {getBoabr,createBoabr,updateboabr,deleteboabr,getBoardById,getMembers};

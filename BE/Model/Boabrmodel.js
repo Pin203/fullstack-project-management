@@ -8,6 +8,11 @@ async function getboardIdbuyProject(ProjectId) {
   );
   return rows;
 }
+async function getBoardById(id) {
+  const [rows] = await pool.query("SELECT * FROM boards WHERE id = ?", [id]);
+  return rows[0];
+}
+
 async function creatboabr(id, name,projectId) {
   const [result] = await pool.query(
     "INSERT INTO  boards (id, name, project_id ) VALUES (?,?,?) ",
@@ -29,4 +34,16 @@ async function deleteboabr(id) {
   );
   return result.affectedRows;
 }
-module.exports = { getboardIdbuyProject,creatboabr,updateboabr, deleteboabr};
+async function getMembersByBoard(boardId) {
+  const [rows] = await pool.query(
+    `SELECT DISTINCT u.id, u.name, u.email
+     FROM boards b
+     JOIN projects p ON p.id = b.project_id
+     JOIN memberships m ON m.workspace_id = p.workspace_id
+     JOIN users u ON u.id = m.user_id
+     WHERE b.id = ? AND m.role <> 'viewer'`,
+    [boardId]
+  );
+  return rows;
+}
+module.exports = { getboardIdbuyProject,creatboabr,updateboabr, deleteboabr,getBoardById,getMembersByBoard};
