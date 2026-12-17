@@ -135,7 +135,7 @@ function Board() {
     setLists(next);
     try {
       await deleteTask(card.id);
-      await saveOrder(next, [card.status], snapshot); // đánh lại position
+      await saveOrder(next, [card.status], next); // đánh lại position
       return true;
     } catch (e) {
       setLists(snapshot);
