@@ -81,6 +81,13 @@ export function getBoard(id) {
   return get(`/boards/${encodeURIComponent(id)}`);
 }
 
+const listPath = (boardId) => `/boards/${encodeURIComponent(boardId)}/lists`;
+export const getLists = (boardId) => get(listPath(boardId));
+export const createList = (boardId, name) => post(listPath(boardId), { name });
+export const editList = (boardId, id, fields) => put(`${listPath(boardId)}/${id}`, fields);
+export const deleteList = (boardId, id) => del(`${listPath(boardId)}/${id}`);
+export const reorderLists = (boardId, ids) => put(`${listPath(boardId)}/order`, { ids });
+
 export function getTasks(boardId) {
   return get(`/tasks?boardId=${encodeURIComponent(boardId)}`);
 }
@@ -138,10 +145,3 @@ export function changeRole(membershipId, role) {
 export function removeMember(membershipId) {
   return del(`/membership/${encodeURIComponent(membershipId)}`);
 }
-
-const listPath = (boardId) => `/boards/${encodeURIComponent(boardId)}/lists`;
-export const getLists = (boardId) => get(listPath(boardId));
-export const createList = (boardId, name) => post(listPath(boardId), { name });
-export const editList = (boardId, id, fields) => put(`${listPath(boardId)}/${id}`, fields);
-export const deleteList = (boardId, id) => del(`${listPath(boardId)}/${id}`);
-export const reorderLists = (boardId, ids) => put(`${listPath(boardId)}/order`, { ids });
