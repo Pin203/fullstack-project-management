@@ -10,8 +10,8 @@
 - Xác thực bằng **JWT**, các API quan trọng đều yêu cầu đăng nhập
 - Chia công việc theo 4 lớp: Workspace, Project, Board, Task
 - Mời thành viên vào workspace bằng email
-  - Email đã có tài khoản: được thêm thẳng vào workspace
-  - Email chưa có tài khoản: lời mời được lưu lại, tự động vào workspace khi họ đăng ký
+  - Mọi người nhận phải đăng nhập đúng email và xác nhận liên kết một lần trong 24 giờ. Gửi lại sẽ vô hiệu hóa link cũ.
+  - Backend cần SMTP_USER và SMTP_PASS cho Gmail, APP_URL là địa chỉ frontend HTTPS (HTTP chỉ dùng khi chạy localhost). Cấu hình máy chủ frontend trả index.html cho /invite. Lời mời trước khi cập nhật cần gửi lại.
 - Phân quyền theo vai trò: `admin`, `member`, `viewer` (không cho xóa hoặc hạ quyền admin cuối cùng)
 - Trang chủ hiển thị workspace của tôi cùng project, board và số lượng task
 

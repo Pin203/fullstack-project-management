@@ -65,7 +65,7 @@ function Register() {
 
             {invitedEmail && (
               <p className="border border-neon/40 bg-neon/10 px-3 py-2 font-mono text-xs text-neon">
-                Bạn được mời bằng email này. Hãy đăng ký đúng email để tự vào workspace.
+                Bạn được mời bằng email này. Sau khi đăng nhập, hãy mở liên kết xác nhận mới nhất trong email.
               </p>
             )}
 

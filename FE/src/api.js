@@ -138,3 +138,7 @@ export function changeRole(membershipId, role) {
 export function removeMember(membershipId) {
   return del(`/membership/${encodeURIComponent(membershipId)}`);
 }
+
+export function acceptInvitation(token) {
+  return post("/membership/accept-invitation", { token });
+}
