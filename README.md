@@ -146,3 +146,19 @@ Mọi đóng góp đều được hoan nghênh: fork dự án, tạo nhánh mớ
 ## Giấy phép
 
 Chưa chọn giấy phép. Thêm file `LICENSE` (ví dụ MIT) nếu muốn mở mã nguồn.
+### Cột tùy chỉnh theo board
+
+Trước khi khởi động phiên bản này, dừng ghi dữ liệu và sao lưu cả cấu trúc lẫn dữ liệu. Kiểm tra `DB_NAME` và thông tin kết nối trong `BE/.env`. Nên thử trên bản sao trước.
+
+```sh
+cd BE
+node scripts/migrateLists.js
+# Chỉ chạy sau khi kiểm tra đúng database, số board và số thẻ
+node scripts/migrateLists.js --apply
+```
+
+Lệnh đầu chỉ kiểm tra. Lệnh sau tạo bảng `lists`, gán `tasks.list_id` theo board và trạng thái cũ, kiểm tra số thẻ rồi thêm khóa ngoại. Nếu có lỗi, giữ ứng dụng dừng để kiểm tra. MySQL tự commit thay đổi cấu trúc nên cần khôi phục bản sao lưu và phiên bản code cũ nếu muốn hoàn tác.
+
+Mỗi board mới có bốn cột mặc định. Trạng thái cũ ngoài bốn mã mặc định được chuyển thành cột riêng, trạng thái rỗng vào Cần làm. Sau chuyển đổi, dùng `list_id` để xác định cột và `lists.is_done` để tính tiến độ. `tasks.status` chỉ giữ để tương thích, không phản ánh đầy đủ các cột tùy chỉnh.
+
+Kéo tiêu đề cột để đổi thứ tự. Thành viên có quyền sửa có thể thêm, đổi tên, đánh dấu cột hoàn thành và xóa cột trống nếu bảng còn cột khác. Người xem chỉ có quyền đọc.

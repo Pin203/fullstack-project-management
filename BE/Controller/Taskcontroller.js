@@ -37,7 +37,10 @@ async function createTask(req, res) {
     if (errMsg) return res.status(400).json({ message: errMsg });
     const taskId = id || crypto.randomUUID();
     // gửi xuống model 
-    await Taskmodel.createTask(taskId, title, boardId, assigneeId || null, status, position);
+    const created = await Taskmodel.createTask(
+      taskId, title, boardId, assigneeId || null, status, position, req.body.listId
+    );
+    if (!created) return res.status(400).json({ message: "Cột hoặc vị trí không hợp lệ" });
 
 
     res.status(201).json({ id: taskId, message: "Tạo task thành công" });
@@ -86,7 +89,8 @@ async function reorderTasks(req, res) {
     if (!Array.isArray(items)) {
       return res.status(400).json({ error: "Thiếu items" });
     }
-    await Taskmodel.reorderTasks(req.body.items, req.userId);
+    const moved = await Taskmodel.reorderTasks(items, req.userId);
+    if (!moved) return res.status(400).json({ message: "Thẻ, cột hoặc vị trí không hợp lệ" });
     res.status(200).json({ message: "Cập nhật thứ tự thành công" });
   } catch (err) {
     res.status(500).json({ error: err.message });

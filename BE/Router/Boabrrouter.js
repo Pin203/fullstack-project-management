@@ -3,6 +3,7 @@ const router = express.Router();
 const BoabrController = require("../Controller/Boabrcontroller");
 const auth = require("../Middleware/auth");
 const { requireRole, find } = require("../Middleware/access");
+router.use("/:boardId/lists", require("./listRouter"));
 router.get("/", auth, requireRole("viewer", find.project("query", "projectId")), BoabrController.getBoabr);
 router.post("/", auth, requireRole("member", find.project("body", "projectId")), BoabrController.createBoabr);
 router.put("/", auth, requireRole("member", find.board("body", "id")), BoabrController.updateboabr);

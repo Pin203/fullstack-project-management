@@ -76,7 +76,7 @@ function TaskCard({ card, index, readOnly, onOpen, onMoveNext, onRemove }) {
                     <span>Mở chi tiết</span>
                   </button>
 
-                  {card.status !== "done" && (
+                  {onMoveNext && (
                     <button
                       type="button"
                       onClick={() => {

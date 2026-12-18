@@ -6,11 +6,12 @@ function PromptModalInner({
   description,
   label,
   placeholder,
+  initialValue = "",
   submitText = "Tạo mới",
   onClose,
   onSubmit,
 }) {
-  const [value, setValue] = useState("");
+  const [value, setValue] = useState(initialValue);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
