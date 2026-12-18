@@ -14,5 +14,12 @@ async function findUserByEmail(email) {
   );
   return rows[0];
 }
+async function findUserById(id) {
+  const [rows] = await pool.query(
+    "SELECT id, name, email FROM users WHERE id = ?",
+    [id]
+  );
+  return rows[0];
+}
 
-module.exports = { createUser, findUserByEmail };
+module.exports = { createUser, findUserByEmail,findUserById};

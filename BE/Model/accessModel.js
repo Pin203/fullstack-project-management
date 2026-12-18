@@ -32,17 +32,17 @@ async function workspaceOfTask(taskId) {
   return rows[0]?.workspace_id;
 }
 
-// Nhiều thẻ cùng lúc (kéo thả gửi cả danh sách), trả về mảng id workspace
-async function workspacesOfTasks(taskIds) {
+// Nhiều thẻ cùng lúc (kéo thả gửi cả danh sách), trả về board_id & workspace_id
+async function tasksScopeInfo(taskIds) {
   if (taskIds.length === 0) return [];
   const [rows] = await pool.query(
-    `SELECT DISTINCT p.workspace_id FROM tasks t
+    `SELECT t.id, t.board_id, p.workspace_id FROM tasks t
      JOIN boards b ON b.id = t.board_id
      JOIN projects p ON p.id = b.project_id
      WHERE t.id IN (?)`,
     [taskIds]
   );
-  return rows.map((r) => r.workspace_id);
+  return rows;
 }
 
 async function workspaceOfComment(commentId) {
@@ -61,6 +61,6 @@ module.exports = {
   workspaceOfBoard,
   workspaceOfProject,
   workspaceOfTask,
-  workspacesOfTasks,
+  tasksScopeInfo,
   workspaceOfComment,
 };

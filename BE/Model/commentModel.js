@@ -12,6 +12,11 @@ async function getCommentsByTask(taskId) {
   return rows;
 }
 
+async function findCommentById(id) {
+  const [rows] = await pool.query("SELECT * FROM comments WHERE id = ?", [id]);
+  return rows[0];
+}
+
 async function createComment(id, taskId, userId, content) {
   const [result] = await pool.query(
     "INSERT INTO comments (id, task_id, user_id, content) VALUES (?, ?, ?, ?)",
@@ -25,4 +30,4 @@ async function deleteComment(id) {
   return result.affectedRows;
 }
 
-module.exports = { getCommentsByTask, createComment, deleteComment };
+module.exports = { getCommentsByTask, findCommentById, createComment, deleteComment };

@@ -1,42 +1,61 @@
+const crypto = require("crypto");
 const Taskmodel = require("../Model/Taskmodel");
+const Membershipmodel = require("../Model/membershipModel");
+
+async function checkAssignee(assigneeId, workspaceId) {
+  if (!assigneeId) return null;
+  const member = await Membershipmodel.findMembership(assigneeId, workspaceId);
+  if (!member || member.role === "viewer") {
+    return "Người được giao phải là thành viên có quyền chỉnh sửa trong workspace";
+  }
+  return null;
+}
 
 
 async function getTask(req, res) {
 
-    try {
-        // Lấy giá trị boardId từ URL
-        // ví dụ URL: /api/tasks?boardId=b1 -> boardId sẽ = "b1"
-        const boardId = req.query.boardId;
-        // Gọi xuống Model, đưa boardId vào, nhờ Model đi hỏi database
-        // -> đi tới Taskmodel.js, chạy hàm getTasksByBoard(boardId)
-        // -> Model sẽ chạy SQL: SELECT * FROM tasks WHERE board_id = boardId
-        const task = await Taskmodel.getTasksByBoard(boardId);
-        // Trả kết quả (mảng các task) về cho trình duyệt, dạng JSON
-        // -> đi ngược lên Router -> lên trình duyệt, hiện lên màn hình
-        res.json(task)
-    } catch (err) {
-        res.status(500).json({ error: err.message });
-    }
+  try {
+    // Lấy giá trị boardId từ URL
+    // ví dụ URL: /api/tasks?boardId=b1 -> boardId sẽ = "b1"
+    const boardId = req.query.boardId;
+    // Gọi xuống Model, đưa boardId vào, nhờ Model đi hỏi database
+    // -> đi tới Taskmodel.js, chạy hàm getTasksByBoard(boardId)
+    // -> Model sẽ chạy SQL: SELECT * FROM tasks WHERE board_id = boardId
+    const task = await Taskmodel.getTasksByBoard(boardId);
+    // Trả kết quả (mảng các task) về cho trình duyệt, dạng JSON
+    // -> đi ngược lên Router -> lên trình duyệt, hiện lên màn hình
+    res.json(task)
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 }
 async function createTask(req, res) {
-    try {
-        // lấy giá trị 
-         const { id, title, boardId, assigneeId = null, status = "todo", position = 0 } = req.body;
-        // gửi xuống model 
-          await Taskmodel.createTask(id, title, boardId, assigneeId, status, position);
+  try {
+    // lấy giá trị 
+    const { id, title, boardId, assigneeId = null, status = "todo", position = 0 } = req.body;
+    const errMsg = await checkAssignee(assigneeId, req.workspaceId);
+    if (errMsg) return res.status(400).json({ message: errMsg });
+    const taskId = id || crypto.randomUUID();
+    // gửi xuống model 
+    await Taskmodel.createTask(taskId, title, boardId, assigneeId || null, status, position);
 
 
-        res.status(201).json({ message: "Tạo task thành công" });
-    } catch (err) {
-        res.status(500).json({ error: err.message });
-    }
+    res.status(201).json({ id: taskId, message: "Tạo task thành công" });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 
 }
 async function updateTask(req, res) {
-    
+
   try {
     const { id, ...fields } = req.body;
     if (!id) return res.status(400).json({ error: "Thiếu id task" });
+    if (fields.assigneeId !== undefined) {
+      const errMsg = await checkAssignee(fields.assigneeId, req.workspaceId);
+      if (errMsg) return res.status(400).json({ message: errMsg });
+      if (!fields.assigneeId) fields.assigneeId = null;
+    }
     const affected = await Taskmodel.updateTask(id, fields, req.userId);
     if (affected === 0) {
       return res.status(404).json({ message: "Không tìm thấy task để cập nhật" });
@@ -46,18 +65,18 @@ async function updateTask(req, res) {
     res.status(500).json({ error: err.message });
   }
 }
-async function deleteTask(req,res) {
-    try{
-        const {id} = req.params;
-        if (!id) {
+async function deleteTask(req, res) {
+  try {
+    const { id } = req.params;
+    if (!id) {
       return res.status(400).json({ error: "Thiếu id task" });
     }
-     const affected = await Taskmodel.deleteTask(id);
-     if (affected === 0) {
+    const affected = await Taskmodel.deleteTask(id);
+    if (affected === 0) {
       return res.status(404).json({ message: "Không tìm thấy task để xóa" });
     }
-     res.status(200).json({ message: "Xóa task thành công" });
-    }catch (err) {
+    res.status(200).json({ message: "Xóa task thành công" });
+  } catch (err) {
     res.status(500).json({ error: err.message });
   }
 }
@@ -75,4 +94,5 @@ async function reorderTasks(req, res) {
 }
 
 
-module.exports = { getTask, createTask,updateTask,deleteTask, reorderTasks};
+module.exports = { getTask, createTask, updateTask, deleteTask, reorderTasks };
+

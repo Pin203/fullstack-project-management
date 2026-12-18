@@ -27,8 +27,12 @@ async function createComment(req, res) {
 
 async function deleteComment(req, res) {
   try {
-    const affected = await Commentmodel.deleteComment(req.params.id);
-    if (affected === 0) return res.status(404).json({ message: "Không tìm thấy bình luận" });
+    const comment = await Commentmodel.findCommentById(req.params.id);
+    if (!comment) return res.status(404).json({ message: "Không tìm thấy bình luận" });
+    if (comment.user_id !== req.userId && req.role !== "admin") {
+      return res.status(403).json({ message: "Bạn chỉ được xóa bình luận của chính mình" });
+    }
+    await Commentmodel.deleteComment(req.params.id);
     res.status(200).json({ message: "Xóa bình luận thành công" });
   } catch (err) {
     res.status(500).json({ error: err.message });

@@ -1,15 +1,25 @@
 import { useEffect, useState } from "react";
+import { formatDateTime } from "../utils/format";
 import CommentList from "./CommentList";
+import { CloseIcon, TrashIcon } from "./Icons";
 
-const fmt = (d) => new Date(d).toLocaleString("vi-VN");
-
-function TaskModal({ card, columns, members, onClose, onEdit, onMove, onAssign, onRemove }) {
+function TaskModal({
+  card,
+  columns,
+  columnMeta,
+  members,
+  readOnly,
+  onClose,
+  onEdit,
+  onMove,
+  onAssign,
+  onRemove,
+}) {
   const [title, setTitle] = useState(card.title);
   const [desc, setDesc] = useState(card.description ?? "");
   const [editingDesc, setEditingDesc] = useState(false);
-  const [refreshKey, setRefreshKey] = useState(0); // báo CommentList tải lại hoạt động
+  const [refreshKey, setRefreshKey] = useState(0);
 
-  // Esc để đóng
   useEffect(() => {
     const onKey = (e) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
@@ -17,73 +27,103 @@ function TaskModal({ card, columns, members, onClose, onEdit, onMove, onAssign, 
   }, [onClose]);
 
   const saveTitle = async () => {
+    if (readOnly) return;
     const t = title.trim();
-    if (!t) return setTitle(card.title);
+    if (!t) {
+      setTitle(card.title);
+      return;
+    }
     if (t !== card.title) {
       await onEdit(card, { title: t });
-      setRefreshKey((k) => k + 1); // lấy dòng "đã đổi tên"
+      setRefreshKey((k) => k + 1);
     }
   };
 
   const saveDesc = async () => {
+    if (readOnly) return;
     setEditingDesc(false);
-    if (desc !== (card.description ?? "")) await onEdit(card, { description: desc });
+    if (desc !== (card.description ?? "")) {
+      await onEdit(card, { description: desc });
+    }
   };
 
   const changeStatus = async (value) => {
+    if (readOnly) return;
     await onMove(card, value);
-    setRefreshKey((k) => k + 1); // lấy dòng "đã chuyển thẻ"
+    setRefreshKey((k) => k + 1);
   };
+
+  const statusMeta = columnMeta?.[card.status];
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/60 p-6"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/75 p-4 sm:p-6 backdrop-blur-sm"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div className="w-full max-w-5xl overflow-hidden rounded-xl border border-dim/40 bg-[#1c1d22] text-white">
-        {/* Đầu: tiêu đề + đóng */}
-        <div className="flex items-start justify-between gap-4 border-b border-dim/40 px-6 py-4">
+      <div className="my-4 w-full max-w-5xl border border-neon/35 bg-elevated text-ink shadow-glow">
+        {/* Header */}
+        <div className="flex items-start justify-between gap-4 border-b border-line bg-panel px-6 py-4">
           <div className="min-w-0 flex-1">
-            <input
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              onBlur={saveTitle}
-              onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
-              className="w-full rounded bg-transparent px-1 text-2xl font-semibold outline-none focus:ring-1 focus:ring-neon"
-            />
-            <span className="mt-2 inline-block rounded-full border border-dim/40 px-3 py-0.5 font-mono text-xs">
-              {card.status}
-            </span>
+            {readOnly ? (
+              <h2 className="text-2xl font-semibold text-ink">{card.title}</h2>
+            ) : (
+              <input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                onBlur={saveTitle}
+                onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
+                className="w-full bg-transparent px-1 text-2xl font-semibold text-ink outline-none focus:ring-1 focus:ring-neon"
+              />
+            )}
+            <div className="mt-2 flex items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 border border-line bg-void px-2.5 py-0.5 font-mono text-xs text-ink">
+                <span className={`h-2 w-2 rounded-full ${statusMeta?.dot ?? "bg-neon"}`} />
+                {statusMeta?.label ?? card.status}
+              </span>
+              {readOnly && (
+                <span className="border border-amber/40 bg-amber/10 px-2 py-0.5 font-mono text-[11px] text-amber">
+                  Chỉ xem
+                </span>
+              )}
+            </div>
           </div>
-          <button onClick={onClose} className="font-mono text-dim hover:text-neon" title="Đóng (Esc)">
-            ✕
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1.5 text-dim transition-colors hover:text-neon"
+            title="Đóng (Esc)"
+            aria-label="Đóng"
+          >
+            <CloseIcon className="h-5 w-5" />
           </button>
         </div>
 
         <div className="grid md:grid-cols-[1fr_280px]">
           {/* Trái: mô tả + bình luận */}
           <div className="p-6">
-            <div className="rounded-lg border border-dim/40">
-              <div className="flex items-center justify-between border-b border-dim/40 bg-white/5 px-4 py-2 text-sm">
+            <div className="border border-line bg-panel/60">
+              <div className="flex items-center justify-between border-b border-line bg-panel px-4 py-2.5 text-sm">
                 <span>
-                  <b>Mô tả</b>
+                  <strong className="text-ink">Mô tả</strong>
                   {card.created_at && (
                     <span className="ml-2 font-mono text-xs text-dim">
-                      tạo lúc {fmt(card.created_at)}
+                      tạo lúc {formatDateTime(card.created_at)}
                     </span>
                   )}
                 </span>
-                {!editingDesc && (
+                {!readOnly && !editingDesc && (
                   <button
+                    type="button"
                     onClick={() => setEditingDesc(true)}
-                    className="font-mono text-xs text-dim hover:text-neon"
+                    className="font-mono text-xs text-neon hover:underline"
                   >
                     Sửa
                   </button>
                 )}
               </div>
               <div className="p-4 text-sm">
-                {editingDesc ? (
+                {editingDesc && !readOnly ? (
                   <>
                     <textarea
                       autoFocus
@@ -91,63 +131,82 @@ function TaskModal({ card, columns, members, onClose, onEdit, onMove, onAssign, 
                       onChange={(e) => setDesc(e.target.value)}
                       rows={5}
                       placeholder="Thêm mô tả chi tiết hơn..."
-                      className="w-full resize-none rounded border border-dim/40 bg-transparent p-3 outline-none focus:border-neon"
+                      className="w-full resize-none border border-line bg-void p-3 text-ink placeholder:text-dim/55 outline-none focus:border-neon"
                     />
-                    <div className="mt-2 flex items-center gap-3 font-mono text-xs">
-                      <button onClick={saveDesc} className="text-neon hover:underline">
+                    <div className="mt-3 flex items-center gap-3 font-mono text-xs">
+                      <button
+                        type="button"
+                        onClick={saveDesc}
+                        className="chamfer bg-neon px-3.5 py-1.5 font-bold text-void hover:bg-white"
+                      >
                         Lưu
                       </button>
                       <button
+                        type="button"
                         onClick={() => {
                           setDesc(card.description ?? "");
                           setEditingDesc(false);
                         }}
-                        className="text-dim hover:underline"
+                        className="text-dim hover:text-ink"
                       >
                         Hủy
                       </button>
                     </div>
                   </>
                 ) : card.description ? (
-                  <p className="whitespace-pre-wrap">{card.description}</p>
+                  <p className="whitespace-pre-wrap leading-relaxed text-ink">
+                    {card.description}
+                  </p>
                 ) : (
                   <p className="italic text-dim">Chưa có mô tả.</p>
                 )}
               </div>
             </div>
 
-            <CommentList taskId={card.id} refreshKey={refreshKey} />
+            <CommentList taskId={card.id} readOnly={readOnly} refreshKey={refreshKey} />
           </div>
 
           {/* Phải: sidebar */}
-          <aside className="space-y-5 border-t border-dim/40 p-6 text-sm md:border-t-0 md:border-l">
+          <aside className="space-y-5 border-t border-line bg-panel/40 p-6 text-sm md:border-l md:border-t-0">
             <div>
-              <p className="mb-1 font-mono text-xs text-dim">Trạng thái</p>
+              <label
+                htmlFor="modal-status"
+                className="mb-1.5 block font-mono text-xs uppercase text-dim"
+              >
+                Trạng thái
+              </label>
               <select
+                id="modal-status"
+                disabled={readOnly}
                 value={card.status}
                 onChange={(e) => changeStatus(e.target.value)}
-                className="w-full rounded border border-dim/40 bg-transparent px-2 py-1 font-mono outline-none focus:border-neon"
+                className="w-full border border-line bg-void px-2.5 py-2 font-mono text-xs text-ink outline-none focus:border-neon disabled:opacity-60"
               >
                 {columns.map((c) => (
-                  <option key={c} value={c} className="bg-[#1c1d22]">
-                    {c}
+                  <option key={c} value={c}>
+                    {columnMeta?.[c]?.label ?? c}
                   </option>
                 ))}
               </select>
             </div>
 
             <div>
-              <p className="mb-1 font-mono text-xs text-dim">Người được giao</p>
+              <label
+                htmlFor="modal-assignee"
+                className="mb-1.5 block font-mono text-xs uppercase text-dim"
+              >
+                Người được giao
+              </label>
               <select
+                id="modal-assignee"
+                disabled={readOnly}
                 value={card.assignee_id ?? ""}
                 onChange={(e) => onAssign(card, e.target.value)}
-                className="w-full rounded border border-dim/40 bg-transparent px-2 py-1 font-mono outline-none focus:border-neon"
+                className="w-full border border-line bg-void px-2.5 py-2 font-mono text-xs text-ink outline-none focus:border-neon disabled:opacity-60"
               >
-                <option value="" className="bg-[#1c1d22]">
-                  Chưa giao
-                </option>
+                <option value="">Chưa giao</option>
                 {members.map((m) => (
-                  <option key={m.id} value={m.id} className="bg-[#1c1d22]">
+                  <option key={m.id} value={m.id}>
                     {m.name}
                   </option>
                 ))}
@@ -155,16 +214,24 @@ function TaskModal({ card, columns, members, onClose, onEdit, onMove, onAssign, 
             </div>
 
             <div>
-              <p className="mb-1 font-mono text-xs text-dim">Ngày tạo</p>
-              <p>{card.created_at ? fmt(card.created_at) : "-"}</p>
+              <p className="mb-1 font-mono text-xs uppercase text-dim">Ngày tạo</p>
+              <p className="font-mono text-xs text-ink">
+                {formatDateTime(card.created_at)}
+              </p>
             </div>
 
-            <button
-              onClick={() => onRemove(card)}
-              className="font-mono text-xs text-dim hover:text-red-400"
-            >
-              Xóa thẻ này
-            </button>
+            {!readOnly && (
+              <div className="border-t border-line pt-4">
+                <button
+                  type="button"
+                  onClick={() => onRemove(card)}
+                  className="inline-flex items-center gap-2 font-mono text-xs text-dim transition-colors hover:text-magenta"
+                >
+                  <TrashIcon className="h-3.5 w-3.5" />
+                  <span>Xóa thẻ này</span>
+                </button>
+              </div>
+            )}
           </aside>
         </div>
       </div>
