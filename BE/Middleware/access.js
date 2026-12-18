@@ -1,3 +1,4 @@
+const { serverError } = require("../utils/serverError");
 const Access = require("../Model/accessModel");
 const Membershipmodel = require("../Model/membershipModel");
 
@@ -59,7 +60,7 @@ function requireRole(minRole, findWorkspaces) {
       }
       next();
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      return serverError(res, err);
     }
   };
 }

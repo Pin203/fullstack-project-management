@@ -1,3 +1,4 @@
+const { serverError } = require("../utils/serverError");
 const crypto = require("crypto");
 const Taskmodel = require("../Model/Taskmodel");
 const Membershipmodel = require("../Model/membershipModel");
@@ -26,7 +27,7 @@ async function getTask(req, res) {
     // -> đi ngược lên Router -> lên trình duyệt, hiện lên màn hình
     res.json(task)
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return serverError(res, err);
   }
 }
 async function createTask(req, res) {
@@ -42,7 +43,7 @@ async function createTask(req, res) {
 
     res.status(201).json({ id: taskId, message: "Tạo task thành công" });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return serverError(res, err);
   }
 
 }
@@ -62,7 +63,7 @@ async function updateTask(req, res) {
     }
     res.status(200).json({ message: "update thành công" });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return serverError(res, err);
   }
 }
 async function deleteTask(req, res) {
@@ -77,7 +78,7 @@ async function deleteTask(req, res) {
     }
     res.status(200).json({ message: "Xóa task thành công" });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return serverError(res, err);
   }
 }
 async function reorderTasks(req, res) {
@@ -89,7 +90,7 @@ async function reorderTasks(req, res) {
     await Taskmodel.reorderTasks(req.body.items, req.userId);
     res.status(200).json({ message: "Cập nhật thứ tự thành công" });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return serverError(res, err);
   }
 }
 

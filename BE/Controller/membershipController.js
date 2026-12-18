@@ -1,3 +1,4 @@
+const { serverError } = require("../utils/serverError");
 const crypto = require("crypto");
 const Membershipmodel = require("../Model/membershipModel");
 const Invitationmodel = require("../Model/Invitationmodel");
@@ -77,7 +78,7 @@ async function inviteMember(req, res) {
     if (err.code === "ER_DUP_ENTRY") {
       return res.status(400).json({ message: "Đã mời email này rồi" });
     }
-    res.status(500).json({ error: err.message });
+    return serverError(res, err);
   }
 }
 
@@ -92,7 +93,7 @@ async function getMembers(req, res) {
     const members = await Membershipmodel.getMembersByWorkspace(workspaceId);
     res.json(members);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return serverError(res, err);
   }
 }
 
@@ -125,7 +126,7 @@ async function updateRole(req, res) {
     await Membershipmodel.updateRole(id, role);
     res.json({ message: "Cập nhật vai trò thành công" });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return serverError(res, err);
   }
 }
 
@@ -153,7 +154,7 @@ async function removeMember(req, res) {
     await Membershipmodel.removeMember(id);
     res.json({ message: "Xóa thành viên thành công" });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return serverError(res, err);
   }
 }
 

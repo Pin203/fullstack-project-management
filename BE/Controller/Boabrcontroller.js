@@ -1,3 +1,4 @@
+const { serverError } = require("../utils/serverError");
 const Boabrmodel = require("../Model/Boabrmodel");
 
 
@@ -15,7 +16,7 @@ async function getBoabr(req, res) {
         // -> đi ngược lên Router -> lên trình duyệt, hiện lên màn hình
         res.json(board)
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        return serverError(res, err);
     }
 }
 async function createBoabr(req, res) {
@@ -27,7 +28,7 @@ async function createBoabr(req, res) {
 
         res.status(201).json({ message: "Tạo task thành công" });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        return serverError(res, err);
     }
 
 }
@@ -44,7 +45,7 @@ async function updateboabr(req, res) {
         }
         res.status(200).json({ message: "update thành công" });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        return serverError(res, err);
     }
 
 }
@@ -54,7 +55,7 @@ async function getBoardById(req, res) {
     if (!board) return res.status(404).json({ message: "Không tìm thấy bảng" });
     res.json({ ...board, role: req.role });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return serverError(res, err);
   }
 }
 async function deleteboabr(req, res) {
@@ -68,14 +69,14 @@ async function deleteboabr(req, res) {
     }
     res.status(200).json({ message: "xóa thành công" });
   } catch (err) {
-    res.status(500).json({ error: err.message })
+    return serverError(res, err);
   }
 }
 async function getMembers(req, res) {
   try {
     res.json(await Boabrmodel.getMembersByBoard(req.params.id));
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return serverError(res, err);
   }
 }
 module.exports = {getBoabr,createBoabr,updateboabr,deleteboabr,getBoardById,getMembers};

@@ -1,3 +1,4 @@
+const { serverError } = require("../utils/serverError");
 const bcrypt = require("bcryptjs");
 const crypto = require("crypto");
 const { OAuth2Client } = require("google-auth-library");
@@ -32,7 +33,7 @@ async function register(req, res) {
 
     res.status(201).json({ message: "Đăng ký thành công" });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return serverError(res, err);
   }
 }
 
@@ -64,7 +65,7 @@ async function login(req, res) {
     const token = createToken(user.id);
     res.json({ token, user: { id: user.id, name: user.name, email: user.email } });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return serverError(res, err);
   }
 }
 
@@ -111,7 +112,7 @@ async function googleLogin(req, res) {
     const token = createToken(user.id);
     res.json({ token, user: { id: user.id, name: user.name, email: user.email } });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return serverError(res, err);
   }
 }
 
