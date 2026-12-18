@@ -4,6 +4,10 @@ function serverError(res, err) {
     code: err?.code,
     method: res.req?.method,
     route: res.req?.route?.path,
+    ...(process.env.NODE_ENV === "development" && {
+      message: err?.message,
+      stack: err?.stack,
+    }),
   });
   return res.status(500).json({ error: "Đã xảy ra lỗi hệ thống. Vui lòng thử lại sau." });
 }
