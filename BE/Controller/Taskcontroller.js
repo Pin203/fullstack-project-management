@@ -2,6 +2,10 @@ const crypto = require("crypto");
 const Taskmodel = require("../Model/Taskmodel");
 const Membershipmodel = require("../Model/membershipModel");
 
+function validTitle(title) {
+  return typeof title === "string" && title.trim().length > 0;
+}
+
 async function checkAssignee(assigneeId, workspaceId) {
   if (!assigneeId) return null;
   const member = await Membershipmodel.findMembership(assigneeId, workspaceId);
@@ -33,11 +37,14 @@ async function createTask(req, res) {
   try {
     // lấy giá trị 
     const { id, title, boardId, assigneeId = null, status = "todo", position = 0 } = req.body;
+    if (!validTitle(title)) {
+      return res.status(400).json({ message: "Tiêu đề thẻ không được để trống" });
+    }
     const errMsg = await checkAssignee(assigneeId, req.workspaceId);
     if (errMsg) return res.status(400).json({ message: errMsg });
     const taskId = id || crypto.randomUUID();
     // gửi xuống model 
-    await Taskmodel.createTask(taskId, title, boardId, assigneeId || null, status, position);
+    await Taskmodel.createTask(taskId, title.trim(), boardId, assigneeId || null, status, position);
 
 
     res.status(201).json({ id: taskId, message: "Tạo task thành công" });
@@ -51,6 +58,12 @@ async function updateTask(req, res) {
   try {
     const { id, ...fields } = req.body;
     if (!id) return res.status(400).json({ error: "Thiếu id task" });
+    if (fields.title !== undefined) {
+      if (!validTitle(fields.title)) {
+        return res.status(400).json({ message: "Tiêu đề thẻ không được để trống" });
+      }
+      fields.title = fields.title.trim();
+    }
     if (fields.assigneeId !== undefined) {
       const errMsg = await checkAssignee(fields.assigneeId, req.workspaceId);
       if (errMsg) return res.status(400).json({ message: errMsg });
