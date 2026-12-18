@@ -2,7 +2,7 @@ const Workspacemodel = require('../Model/Workspacemodel')
 const crypto = require("crypto");
 async function getWorkspaces(req, res) {
   try {
-    const workspaces = await Workspacemodel.getAllWorkspaces();
+    const workspaces = await Workspacemodel.getWorkspacesByUser(req.userId);
     res.json(workspaces);
   } catch (err) {
     res.status(500).json({ error: err.message });

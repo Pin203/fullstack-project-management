@@ -60,7 +60,7 @@ async function deleteproject(req, res) {
       return res.status(404).json({ message: "Không tìm thấy project để xóa" });
     }
     res.status(200).json({ message: "xóa thành công" });
-  } catch (error) {
+  } catch (err) {
     res.status(500).json({ error: err.message })
   }
 }

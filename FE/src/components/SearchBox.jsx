@@ -1,42 +1,66 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getHome } from "../api";
+import { BOARD_COVERS, getRecentBoards, saveRecentBoard } from "../utils/recent";
 import { normalize } from "../utils/search";
+import { SearchIcon } from "./Icons";
 
-const covers = ["bg-neon/15", "bg-magenta/15", "bg-ink/10", "bg-dim/20"];
-
-function getRecent() {
-  try {
-    return JSON.parse(localStorage.getItem("recentBoards")) || [];
-  } catch {
-    return [];
-  }
-}
+const CACHE_TTL_MS = 30_000;
 
 function SearchBox() {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
-  const [boards, setBoards] = useState(null); // null = đang tải
-  const [active, setActive] = useState(0); // dòng đang chọn bằng phím mũi tên
-  const [recent, setRecent] = useState(getRecent);
+  const [boards, setBoards] = useState(null); // null = chưa tải xong
+  const [active, setActive] = useState(0);
+  const [recent, setRecent] = useState(getRecentBoards);
   const boxRef = useRef(null);
+  const inputRef = useRef(null);
+  const lastFetchedRef = useRef(0);
   const navigate = useNavigate();
 
-  // Mỗi lần mở menu thì tải lại, để bảng mới tạo cũng tìm thấy
+  // Tải danh sách bảng khi mở dropdown (có cache 30s để tránh spam API khi bấm qua lại)
   useEffect(() => {
     if (!open) return;
+    const now = Date.now();
+    if (boards !== null && now - lastFetchedRef.current < CACHE_TTL_MS) return;
+
+    let alive = true;
     getHome()
-      .then((workspaces) =>
+      .then((workspaces) => {
+        if (!alive) return;
+        lastFetchedRef.current = Date.now();
         setBoards(
           workspaces.flatMap((w) =>
-            w.projects.flatMap((p) =>
-              p.boards.map((b) => ({ ...b, where: `${w.name} / ${p.name}` }))
+            (w.projects ?? []).flatMap((p) =>
+              (p.boards ?? []).map((b) => ({ ...b, where: `${w.name} / ${p.name}` }))
             )
           )
-        )
-      )
-      .catch(() => setBoards([]));
-  }, [open]);
+        );
+      })
+      .catch(() => alive && setBoards((prev) => prev ?? []));
+
+    return () => {
+      alive = false;
+    };
+  }, [open, boards]);
+
+  function openDropdown() {
+    setRecent(getRecentBoards());
+    setOpen(true);
+  }
+
+  // Phím tắt "/" để nhảy nhanh vào ô tìm kiếm
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+      const tag = document.activeElement?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      e.preventDefault();
+      inputRef.current?.focus();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
 
   // Bấm ra ngoài thì đóng
   useEffect(() => {
@@ -54,15 +78,7 @@ function SearchBox() {
     : recent;
 
   function pick(board) {
-    // Ghi nhớ bảng vừa mở (cùng khóa với mục "Đã xem gần đây" ở trang Workspaces)
-    const item = { id: board.id, name: board.name, done: board.done, total: board.total };
-    const next = [item, ...recent.filter((b) => b.id !== board.id)].slice(0, 3);
-    setRecent(next);
-    try {
-      localStorage.setItem("recentBoards", JSON.stringify(next));
-    } catch {
-      // Bỏ qua nếu trình duyệt chặn
-    }
+    setRecent(saveRecentBoard(board));
     setOpen(false);
     setText("");
     navigate(`/boards/${board.id}`);
@@ -74,11 +90,12 @@ function SearchBox() {
       e.currentTarget.blur();
     } else if (e.key === "ArrowDown") {
       e.preventDefault();
-      setActive((i) => Math.min(i + 1, results.length - 1));
+      setActive((i) => Math.min(i + 1, Math.max(results.length - 1, 0)));
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       setActive((i) => Math.max(i - 1, 0));
     } else if (e.key === "Enter" && results[active]) {
+      e.preventDefault();
       pick(results[active]);
     }
   }
@@ -88,36 +105,41 @@ function SearchBox() {
       <label htmlFor="search" className="sr-only">
         Tìm bảng
       </label>
-      <input
-        id="search"
-        type="search"
-        autoComplete="off"
-        placeholder="Tìm bảng..."
-        value={text}
-        onFocus={() => setOpen(true)}
-        onChange={(e) => {
-          setText(e.target.value);
-          setActive(0);
-          setOpen(true);
-        }}
-        onKeyDown={handleKeyDown}
-        className="w-full border border-line bg-void px-3 py-2 text-sm text-ink placeholder:text-dim/60 focus:border-neon focus:outline-none focus:ring-1 focus:ring-neon"
-      />
+      <div className="relative">
+        <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-dim" />
+        <input
+          ref={inputRef}
+          id="search"
+          type="search"
+          autoComplete="off"
+          placeholder="Tìm bảng nhanh... (nhấn /)"
+          value={text}
+          onFocus={openDropdown}
+          onChange={(e) => {
+            setText(e.target.value);
+            setActive(0);
+            openDropdown();
+          }}
+          onKeyDown={handleKeyDown}
+          className="w-full border border-line bg-void py-1.5 pl-9 pr-3 text-sm text-ink placeholder:text-dim/55 focus:border-neon focus:outline-none focus:ring-1 focus:ring-neon"
+        />
+      </div>
 
       {open && (
-        <div className="absolute left-0 top-full z-50 mt-1 w-full min-w-72 border border-line bg-panel shadow-lg">
-          <p className="border-b border-line px-3 py-2 font-mono text-xs uppercase text-dim">
-            {q ? "Bảng" : "Các bảng gần đây"}
-          </p>
+        <div className="absolute left-0 top-full z-50 mt-1.5 w-full min-w-72 border border-line bg-elevated shadow-glow">
+          <div className="flex items-center justify-between border-b border-line px-3 py-2 font-mono text-[11px] uppercase tracking-wider text-dim">
+            <span>{q ? "Kết quả tìm bảng" : "Các bảng gần đây"}</span>
+            <span className="text-dim/70">ESC để đóng</span>
+          </div>
 
           {q && boards === null && (
-            <p className="px-3 py-3 text-sm text-dim">Đang tải...</p>
+            <p className="px-3 py-3 text-sm text-dim">Đang tải danh sách bảng...</p>
           )}
           {q && boards !== null && results.length === 0 && (
             <p className="px-3 py-3 text-sm text-dim">Không có bảng nào khớp.</p>
           )}
           {!q && results.length === 0 && (
-            <p className="px-3 py-3 text-sm text-dim">Chưa xem bảng nào.</p>
+            <p className="px-3 py-3 text-sm text-dim">Chưa xem bảng nào gần đây.</p>
           )}
 
           <ul>
@@ -127,13 +149,17 @@ function SearchBox() {
                   type="button"
                   onMouseEnter={() => setActive(i)}
                   onClick={() => pick(b)}
-                  className={`flex w-full items-center gap-3 px-3 py-2 text-left ${
-                    i === active ? "bg-neon/10" : ""
+                  className={`flex w-full items-center gap-3 px-3 py-2 text-left transition-colors ${
+                    i === active ? "bg-neon/10 text-neon" : "text-ink"
                   }`}
                 >
-                  <span className={`h-8 w-8 shrink-0 ${covers[i % covers.length]}`} />
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm text-ink">{b.name}</span>
+                  <span
+                    className={`h-8 w-8 shrink-0 border border-line ${
+                      BOARD_COVERS[i % BOARD_COVERS.length]
+                    }`}
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium">{b.name}</span>
                     {b.where && (
                       <span className="block truncate font-mono text-xs text-dim">
                         {b.where}

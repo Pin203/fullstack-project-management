@@ -1,7 +1,9 @@
 const crypto = require("crypto");
 const Membershipmodel = require("../Model/membershipModel");
 const Invitationmodel = require("../Model/Invitationmodel");
+const { sendInviteMail } = require("../utils/mailer");
 const Usermodel = require("../Model/userModel");
+const Workspacemodel = require("../Model/Workspacemodel");
 
 const ROLES = ["admin", "member", "viewer"];
 
@@ -16,6 +18,7 @@ async function isAdmin(userId, workspaceId) {
 //  - Email đã có tài khoản: thêm thẳng vào workspace.
 //  - Email chưa có tài khoản: lưu lời mời chờ, họ đăng ký sau sẽ tự vào.
 async function inviteMember(req, res) {
+  
   try {
     const { workspaceId, role } = req.body;
     const email = req.body.email?.trim().toLowerCase();
@@ -30,7 +33,7 @@ async function inviteMember(req, res) {
     }
 
     const user = await Usermodel.findUserByEmail(email);
-
+  
     if (user) {
       const existing = await Membershipmodel.findMembership(user.id, workspaceId);
       if (existing) {
@@ -47,9 +50,28 @@ async function inviteMember(req, res) {
       role,
       req.userId
     );
+    let mailSent = true;
+    try {
+      const inviter = await Usermodel.findUserById(req.userId);
+      const workspace = await Workspacemodel.findWorkspaceById(workspaceId);
+      await sendInviteMail({
+        to: email,
+        inviterName: inviter?.name || "Một thành viên",
+        workspaceName: workspace?.name || "workspace",
+        role,
+        hasAccount: false,
+      });
+   } catch (mailErr) {
+  mailSent = false;
+  console.error("Gửi mail mời lỗi:", mailErr);
+}
+
     res.status(201).json({
-      message: "Email này chưa có tài khoản. Lời mời đã được lưu, họ đăng ký xong sẽ tự vào workspace.",
+      message: mailSent
+        ? "Đã gửi email mời. Họ đăng ký xong sẽ tự vào workspace."
+        : "Đã lưu lời mời nhưng gửi email thất bại. Họ đăng ký bằng đúng email này vẫn sẽ tự vào workspace.",
       status: "pending",
+      mailSent,
     });
   } catch (err) {
     if (err.code === "ER_DUP_ENTRY") {

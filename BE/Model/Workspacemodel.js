@@ -1,11 +1,22 @@
 const pool = require("../config/db");
 const crypto = require("crypto");
-async function getAllWorkspaces() {
-    const [rows] = await pool.query(
-        "SELECT * FROM workspaces"
-    );
-    return rows;
+
+
+
+
+async function getWorkspacesByUser(userId) {
+  const [rows] = await pool.query(
+    `SELECT w.*, m.role
+     FROM workspaces w
+     JOIN memberships m ON m.workspace_id = w.id
+     WHERE m.user_id = ?
+     ORDER BY w.created_at`,
+    [userId]
+  );
+  return rows;
 }
+
+
 async function createWorkspaces(workspaceId, name, userId) {
   const connection = await pool.getConnection();
   try {
@@ -25,7 +36,7 @@ async function createWorkspaces(workspaceId, name, userId) {
       "INSERT INTO memberships (id, user_id, workspace_id, role) VALUES (?, ?, ?, ?)",
       [membershipId, userId, workspaceId, 'admin']
     );
-      // 4. Tạo sẵn 1 project mặc định (người dùng không thấy, chỉ để chứa bảng)
+    // 4. Tạo sẵn 1 project mặc định (người dùng không thấy, chỉ để chứa bảng)
     await connection.query(
       "INSERT INTO projects (id, name, workspace_id) VALUES (?, ?, ?)",
       [crypto.randomUUID(), "Mặc định", workspaceId]
@@ -42,19 +53,26 @@ async function createWorkspaces(workspaceId, name, userId) {
 }
 
 async function updateWorkspaces(name, id) {
-   const [result] = await pool.query(
-    "UPDATE Workspaces SET name = ? WHERE id = ?",
-    [name, id]
-   );
-   return result.affectedRows;
-}
-
-async function deleteWorkspaces(id) {
   const [result] = await pool.query(
-    "DELETE FROM Workspaces WHERE id = ?",
-    [id]
+    "UPDATE workspaces SET name = ? WHERE id = ?",
+    [name, id]
   );
   return result.affectedRows;
 }
 
-module.exports = { getAllWorkspaces, createWorkspaces, updateWorkspaces, deleteWorkspaces };
+async function deleteWorkspaces(id) {
+  const [result] = await pool.query(
+    "DELETE FROM workspaces WHERE id = ?",
+    [id]
+  );
+  return result.affectedRows;
+}
+async function findWorkspaceById(id) {
+  const [rows] = await pool.query(
+    "SELECT * FROM workspaces WHERE id = ?",
+    [id]
+  );
+  return rows[0];
+}
+
+module.exports = { getWorkspacesByUser, createWorkspaces, updateWorkspaces, deleteWorkspaces, findWorkspaceById };

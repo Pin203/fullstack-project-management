@@ -1,7 +1,7 @@
 const bcrypt = require("bcryptjs");
 const crypto = require("crypto");
 const { OAuth2Client } = require("google-auth-library");
-const Usermodel = require("../Model/Usermodel");
+const Usermodel = require("../Model/userModel");
 const { createToken } = require("../utils/token");
 const { acceptPendingInvitations } = require("../utils/Acceptinvitations");
 

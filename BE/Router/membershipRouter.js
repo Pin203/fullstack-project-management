@@ -1,7 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const auth = require("../Middleware/auth");
-const membershipController = require("../Controller/Membershipcontroller");
+const membershipController = require("../Controller/membershipController");
 
 // Mọi route đều cần đăng nhập (auth) vì phải biết AI đang gọi để kiểm tra quyền
 router.post("/invite", auth, membershipController.inviteMember);

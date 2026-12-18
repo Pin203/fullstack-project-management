@@ -2,12 +2,13 @@ require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const pool = require("./config/db");
-const app = express();  
+const app = express();
+app.disable("x-powered-by");
 // Cho phép trình duyệt/frontend gọi được API
 app.use(cors());
 // Cho phép đọc dữ liệu JSON gửi lên qua req.body
-app.use(express.json());
- 
+app.use(express.json({ limit: "100kb" }));
+
 
 // Test kết nối database ngay lúc khởi động
 pool.query("SELECT 1")
@@ -20,11 +21,11 @@ pool.query("SELECT 1")
 const taskRouter = require("./Router/Taskrouter");
 app.use("/api/tasks", taskRouter);
 const WorkspaceRouter = require("./Router/Workspacerouter")
-app.use("/api/works",WorkspaceRouter)
+app.use("/api/works", WorkspaceRouter)
 const boarRouter = require("./Router/Boabrrouter")
 app.use("/api/boards", boarRouter)
 const projectRouter = require("./Router/Projectrouter")
-app.use("/api/project", projectRouter ) 
+app.use("/api/project", projectRouter)
 const membershipRouter = require("./Router/membershipRouter");
 app.use("/api/membership", membershipRouter);
 const userRouter = require("./Router/userRouter");
