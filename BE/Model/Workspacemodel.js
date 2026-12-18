@@ -1,8 +1,12 @@
 const pool = require("../config/db");
 const crypto = require("crypto");
-async function getAllWorkspaces() {
+async function getWorkspacesByUser(userId) {
     const [rows] = await pool.query(
-        "SELECT * FROM workspaces"
+        `SELECT w.*
+         FROM workspaces w
+         INNER JOIN memberships m ON w.id = m.workspace_id
+         WHERE m.user_id = ?`,
+        [userId]
     );
     return rows;
 }
@@ -57,4 +61,4 @@ async function deleteWorkspaces(id) {
   return result.affectedRows;
 }
 
-module.exports = { getAllWorkspaces, createWorkspaces, updateWorkspaces, deleteWorkspaces };
+module.exports = { getWorkspacesByUser, createWorkspaces, updateWorkspaces, deleteWorkspaces };
