@@ -12,17 +12,22 @@ function CommentList({ taskId, readOnly = false, refreshKey = 0 }) {
   const [activities, setActivities] = useState([]);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
+  const [loadError, setLoadError] = useState("");
   const [err, setErr] = useState("");
 
   useEffect(() => {
     let alive = true;
-    Promise.all([getComments(taskId), getActivities(taskId)])
-      .then(([c, a]) => {
+    Promise.allSettled([getComments(taskId), getActivities(taskId)])
+      .then(([commentsResult, activitiesResult]) => {
         if (!alive) return;
-        setComments(c);
-        setActivities(a);
-      })
-      .catch((e) => alive && setErr(e.message));
+        const errors = [];
+        if (commentsResult.status === "rejected") errors.push("Không thể tải bình luận");
+        if (activitiesResult.status === "rejected") errors.push("Không thể tải lịch sử");
+
+        setComments(commentsResult.value ?? []);
+        setActivities(activitiesResult.value ?? []);
+        setLoadError(errors.join(". "));
+      });
     return () => {
       alive = false;
     };
@@ -111,6 +116,7 @@ function CommentList({ taskId, readOnly = false, refreshKey = 0 }) {
         </ul>
       )}
 
+      {loadError && <p className="mt-2 font-mono text-xs text-magenta">{loadError}</p>}
       {!readOnly && (
         <div className="mt-8">
           <h3 className="mb-2 text-sm font-semibold uppercase tracking-wider text-ink">
