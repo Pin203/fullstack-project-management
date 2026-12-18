@@ -12,16 +12,20 @@ export function normalize(text) {
 // bỏ workspace không còn project nào. Không tìm thì giữ nguyên tất cả.
 export function filterWorkspaces(workspaces, query) {
   const q = normalize(query.trim());
+  if (!q) return workspaces; // không tìm gì thì giữ nguyên
 
-  return workspaces
-    .map((ws) => ({
-      ...ws,
-      projects: ws.projects
-        .map((p) => ({
-          ...p,
-          boards: p.boards.filter((b) => normalize(b.name).includes(q)),
-        }))
-        .filter((p) => !q || p.boards.length > 0),
-    }))
-    .filter((ws) => !q || ws.projects.length > 0);
+  return workspaces.flatMap((ws) => {
+    // Tên workspace khớp: hiện cả workspace với mọi bảng
+    if (normalize(ws.name).includes(q)) return [ws];
+
+    // Không khớp: chỉ giữ các bảng có tên khớp
+    const projects = ws.projects
+      .map((p) => ({
+        ...p,
+        boards: p.boards.filter((b) => normalize(b.name).includes(q)),
+      }))
+      .filter((p) => p.boards.length > 0);
+
+    return projects.length > 0 ? [{ ...ws, projects }] : [];
+  });
 }

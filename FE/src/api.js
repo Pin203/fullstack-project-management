@@ -1,131 +1,140 @@
-// Địa chỉ backend: lấy từ FE/.env (VITE_API_URL), không có thì dùng localhost:3000
-const API = import.meta.env.VITE_API_URL 
+import { getToken, redirectToLogin } from "./utils/auth";
 
-// Hàm dùng chung: gửi POST kèm JSON, lỗi thì ném ra để màn hình hiện thông báo
-async function handle(res) {
-  const data = await res.json();
+// Địa chỉ backend: lấy từ FE/.env (VITE_API_URL), không có thì dùng localhost:3000
+const API = (import.meta.env.VITE_API_URL || "http://localhost:3000").replace(/\/+$/, "");
+
+const PUBLIC_AUTH_PATHS = new Set(["/users/login", "/users/register", "/users/google"]);
+
+async function parseBody(res) {
+  const text = await res.text();
+  if (!text) return {};
+  try {
+    return JSON.parse(text);
+  } catch {
+    return { message: text };
+  }
+}
+
+async function request(path, options = {}) {
+  const token = getToken();
+  const headers = { ...(options.headers || {}) };
+  if (options.body && !headers["Content-Type"]) {
+    headers["Content-Type"] = "application/json";
+  }
+  if (token && token !== "null" && token !== "undefined") {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  const res = await fetch(`${API}${path}`, {
+    ...options,
+    headers,
+  });
+
+  const data = await parseBody(res);
   if (!res.ok) {
-    const error = new Error(data.message || data.error);
+    if (res.status === 401 && !PUBLIC_AUTH_PATHS.has(path)) {
+      redirectToLogin();
+    }
+    const error = new Error(data.message || data.error || `Lỗi máy chủ (${res.status})`);
     error.status = res.status;
     throw error;
   }
   return data;
 }
- const authHeaders = () => ({
-  "Content-Type": "application/json",
-  Authorization: `Bearer ${localStorage.getItem("token")}`,
-});
 
-// Gửi POST kèm JSON (đăng nhập, đăng ký: chưa có token)
-async function post(path, body) {
-  const res = await fetch(`${API}${path}`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${localStorage.getItem("token")}`,
-    },
-    body: JSON.stringify(body),
-  });
-  return handle(res);
-}
- async function put(path, body) {
-  const res = await fetch(`${API}${path}`, {
-    method: "PUT",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${localStorage.getItem("token")}`,
-    },
-    body: JSON.stringify(body),
-  });
-  return handle(res);
-}
+const get = (path) => request(path);
+const post = (path, body) => request(path, { method: "POST", body: JSON.stringify(body) });
+const put = (path, body) => request(path, { method: "PUT", body: JSON.stringify(body) });
+const del = (path) => request(path, { method: "DELETE" });
 
-// Gửi GET kèm token đã lưu lúc đăng nhập (cho các API cần đăng nhập)
-async function get(path) {
-  const res = await fetch(`${API}${path}`, {
-    headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
-  });
-  return handle(res);
-}
- 
-async function del(path) {
-  const res = await fetch(`${API}${path}`, {
-    method: "DELETE",
-    headers: authHeaders(),
-  });
-  return handle(res);
-}
-
-
-//Workspace
+// Workspace
 export function createWorkspace(name) {
   return post("/works", { name });
 }
-// user
+export function deleteWorkspace(id) {
+  return del(`/works/${encodeURIComponent(id)}`);
+}
+
+// User
 export function login(email, password) {
   return post("/users/login", { email, password });
 }
- 
+
 export function register(name, email, password) {
   return post("/users/register", { name, email, password });
 }
- 
+
 export function googleLogin(credential) {
   return post("/users/google", { credential });
 }
- 
+
 // Dữ liệu trang chủ: workspace của tôi > project > bảng
 export function getHome() {
   return get("/home");
 }
+
 export function createBoard(name, projectId) {
   return post("/boards", { id: crypto.randomUUID(), name, projectId });
 }
+
 export function getBoard(id) {
-  return get(`/boards/${id}`);
+  return get(`/boards/${encodeURIComponent(id)}`);
 }
+
 export function getTasks(boardId) {
-  return get(`/tasks?boardId=${boardId}`);
+  return get(`/tasks?boardId=${encodeURIComponent(boardId)}`);
 }
+
 export function createTask(task) {
   return post("/tasks", task); // { id, title, boardId, status, position }
 }
+
 export function reorderTasks(items) {
   return put("/tasks/reorder", { items }); // [{ id, status, position }]
 }
+
 export function updateTask(id, fields) {
   return put("/tasks", { id, ...fields });
 }
+
 export function deleteTask(id) {
-  return del(`/tasks/${id}`);
-}
-export function getMembers(boardId) {
-  return get(`/boards/${boardId}/members`);
+  return del(`/tasks/${encodeURIComponent(id)}`);
 }
 
-// MỚI: bình luận và hoạt động
-export function getComments(taskId) {
-  return get(`/comments?taskId=${taskId}`);
+export function getMembers(boardId) {
+  return get(`/boards/${encodeURIComponent(boardId)}/members`);
 }
+
+// Bình luận và hoạt động
+export function getComments(taskId) {
+  return get(`/comments?taskId=${encodeURIComponent(taskId)}`);
+}
+
 export function createComment(taskId, content) {
   return post("/comments", { taskId, content });
 }
+
 export function deleteComment(id) {
-  return del(`/comments/${id}`);
+  return del(`/comments/${encodeURIComponent(id)}`);
 }
+
 export function getActivities(taskId) {
-  return get(`/activities?taskId=${taskId}`);
+  return get(`/activities?taskId=${encodeURIComponent(taskId)}`);
 }
+
 // Thành viên workspace
 export function getWorkspaceMembers(workspaceId) {
-  return get(`/membership/${workspaceId}`);
+  return get(`/membership/${encodeURIComponent(workspaceId)}`);
 }
+
 export function inviteMember(email, workspaceId, role) {
   return post("/membership/invite", { email, workspaceId, role });
 }
+
 export function changeRole(membershipId, role) {
-  return put(`/membership/${membershipId}`, { role });
+  return put(`/membership/${encodeURIComponent(membershipId)}`, { role });
 }
+
 export function removeMember(membershipId) {
-  return del(`/membership/${membershipId}`);
+  return del(`/membership/${encodeURIComponent(membershipId)}`);
 }

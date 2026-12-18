@@ -1,31 +1,48 @@
 import { useState } from "react";
 import { Droppable } from "@hello-pangea/dnd";
+import { PlusIcon } from "./Icons";
 import TaskCard from "./TaskCard";
 
-function Column({ list, onAddCard, onOpen, onMoveNext, onRemove }) {
+function Column({ list, readOnly, onAddCard, onOpen, onMoveNext, onRemove }) {
   const [adding, setAdding] = useState(false);
   const [text, setText] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  const submit = () => {
-    onAddCard(list.id, text);
-    setText("");
-    // giữ ô nhập mở để thêm thẻ liên tiếp như Trello
+  const submit = async () => {
+    const trimmed = text.trim();
+    if (!trimmed || submitting) return;
+    setSubmitting(true);
+    try {
+      await onAddCard(list.id, trimmed);
+      setText("");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
-    <section className="w-[85vw] max-w-xs shrink-0 snap-start rounded-lg border border-dim/40 p-3 md:w-72">
-      <div className="mb-2 flex items-center justify-between px-1">
-        <h2 className="font-semibold">{list.title}</h2>
-        <span className="font-mono text-xs text-dim">{list.cards.length}</span>
+    <section
+      className={`w-[85vw] max-w-xs shrink-0 snap-start border border-line border-t-2 ${list.meta.border} bg-panel/80 p-3 md:w-72`}
+    >
+      <div className="mb-3 flex items-center justify-between px-1">
+        <div className="flex items-center gap-2">
+          <span className={`h-2 w-2 rounded-full ${list.meta.dot}`} />
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-ink">
+            {list.title}
+          </h2>
+        </div>
+        <span className="border border-line bg-void px-2 py-0.5 font-mono text-[11px] text-dim">
+          {list.cards.length}
+        </span>
       </div>
 
-      <Droppable droppableId={list.id}>
+      <Droppable droppableId={list.id} isDropDisabled={readOnly}>
         {(provided, snapshot) => (
           <ul
             ref={provided.innerRef}
             {...provided.droppableProps}
-            className={`min-h-2 space-y-2 rounded transition-colors ${
-              snapshot.isDraggingOver ? "bg-neon/5" : ""
+            className={`min-h-6 space-y-2 rounded transition-colors ${
+              snapshot.isDraggingOver ? "bg-neon/5 ring-1 ring-neon/30" : ""
             }`}
           >
             {list.cards.map((card, index) => (
@@ -33,6 +50,7 @@ function Column({ list, onAddCard, onOpen, onMoveNext, onRemove }) {
                 key={card.id}
                 card={card}
                 index={index}
+                readOnly={readOnly}
                 onOpen={onOpen}
                 onMoveNext={onMoveNext}
                 onRemove={onRemove}
@@ -43,40 +61,55 @@ function Column({ list, onAddCard, onOpen, onMoveNext, onRemove }) {
         )}
       </Droppable>
 
-      {adding ? (
-        <div className="mt-2">
-          <textarea
-            autoFocus
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                submit();
-              }
-              if (e.key === "Escape") setAdding(false);
-            }}
-            placeholder="Nhập tiêu đề thẻ..."
-            rows={2}
-            className="w-full resize-none rounded border border-dim/40 bg-transparent p-2 text-sm outline-none"
-          />
-          <div className="mt-2 flex items-center gap-3 font-mono text-xs">
-            <button onClick={submit} className="text-neon hover:underline">
-              Thêm thẻ
-            </button>
-            <button onClick={() => setAdding(false)} className="text-dim hover:underline">
-              Hủy
-            </button>
+      {!readOnly &&
+        (adding ? (
+          <div className="mt-3 border border-line bg-void p-2">
+            <textarea
+              autoFocus
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  submit();
+                }
+                if (e.key === "Escape") setAdding(false);
+              }}
+              placeholder="Nhập tiêu đề thẻ..."
+              rows={2}
+              className="w-full resize-none bg-transparent text-sm text-ink placeholder:text-dim/55 outline-none"
+            />
+            <div className="mt-2 flex items-center gap-3 font-mono text-xs">
+              <button
+                type="button"
+                disabled={!text.trim() || submitting}
+                onClick={submit}
+                className="chamfer bg-neon px-3 py-1 font-bold text-void transition-colors hover:bg-white disabled:opacity-40"
+              >
+                {submitting ? "Đang thêm..." : "Thêm thẻ"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setText("");
+                  setAdding(false);
+                }}
+                className="text-dim hover:text-ink"
+              >
+                Hủy
+              </button>
+            </div>
           </div>
-        </div>
-      ) : (
-        <button
-          onClick={() => setAdding(true)}
-          className="mt-2 w-full rounded px-2 py-1.5 text-left font-mono text-sm text-dim hover:text-neon"
-        >
-          + Thêm thẻ
-        </button>
-      )}
+        ) : (
+          <button
+            type="button"
+            onClick={() => setAdding(true)}
+            className="mt-3 flex w-full items-center gap-1.5 border border-dashed border-line/70 px-2.5 py-2 text-left font-mono text-xs text-dim transition-colors hover:border-neon/60 hover:bg-neon/5 hover:text-neon"
+          >
+            <PlusIcon className="h-3.5 w-3.5" />
+            <span>Thêm thẻ</span>
+          </button>
+        ))}
     </section>
   );
 }

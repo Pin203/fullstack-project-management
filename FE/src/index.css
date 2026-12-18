@@ -1,37 +1,74 @@
 @import "tailwindcss";
- 
-/* Bảng màu + font của Treollo. Tailwind tự biến mỗi dòng thành class,
+
+/* Bảng màu + font của Cap. Tailwind tự biến mỗi dòng thành class,
    ví dụ --color-neon thành bg-neon, text-neon, border-neon */
 @theme {
-  --color-void: #0a0a14;      /* nền chính */
-  --color-panel: #12121f;     /* nền khung, form */
-  --color-line: #2a2a45;      /* đường viền mảnh */
+  --color-void: #090912;      /* nền chính */
+  --color-panel: #11111e;     /* nền khung, card, form */
+  --color-elevated: #171728;  /* nền nổi hơn cho modal, dropdown */
+  --color-line: #272742;      /* đường viền mảnh */
   --color-neon: #00f0ff;      /* màu nhấn chính (cyan) */
-  --color-magenta: #ff2a6d;   /* màu nhấn phụ: đăng xuất, lỗi */
-  --color-ink: #e8e8ff;       /* chữ chính */
-  --color-dim: #8a8aa8;       /* chữ phụ */
- 
+  --color-magenta: #ff2a6d;   /* màu nhấn phụ: cảnh báo, xóa, đăng xuất */
+  --color-amber: #ffb800;     /* trạng thái kiểm tra / chú ý */
+  --color-emerald: #00e676;   /* trạng thái hoàn thành */
+  --color-ink: #ebecff;       /* chữ chính */
+  --color-dim: #8a8aad;       /* chữ phụ */
+
   --font-sans: "Chakra Petch", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
- 
-  --shadow-glow: 0 0 12px rgb(0 240 255 / 0.55);
+
+  --shadow-glow: 0 0 16px rgb(0 240 255 / 0.35);
+  --shadow-glow-sm: 0 0 10px rgb(0 240 255 / 0.25);
 }
- 
+
 /* Góc cắt vát: nhận diện chung cho nút, avatar, khung form.
    Lưu ý: clip-path cắt luôn viền focus và đổ bóng, nên phần tử có
    class này đổi màu nền khi focus thay vì dùng outline. */
 @utility chamfer {
   clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
 }
- 
-body {
-  margin: 0;
-  background-color: var(--color-void);
-  /* lưới rất mờ làm nền */
-  background-image:
-    linear-gradient(rgb(0 240 255 / 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(0 240 255 / 0.035) 1px, transparent 1px);
-  background-size: 40px 40px;
-  color: var(--color-ink);
-  font-family: var(--font-sans);
+
+@utility chamfer-lg {
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+}
+
+@layer base {
+  body {
+    margin: 0;
+    background-color: var(--color-void);
+    /* lưới mờ + ánh sáng ambient tinh tế ở đỉnh màn hình */
+    background-image:
+      radial-gradient(ellipse 80% 45% at 50% -10%, rgb(0 240 255 / 0.08), transparent 70%),
+      radial-gradient(ellipse 50% 35% at 90% 10%, rgb(255 42 109 / 0.05), transparent 70%),
+      linear-gradient(rgb(0 240 255 / 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(0 240 255 / 0.03) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+    background-attachment: fixed;
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: var(--color-line);
+    border-radius: 3px;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: rgb(0 240 255 / 0.45);
+  }
 }

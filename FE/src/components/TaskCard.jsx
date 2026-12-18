@@ -1,10 +1,12 @@
-import { Draggable } from "@hello-pangea/dnd";
 import { useEffect, useRef, useState } from "react";
-function TaskCard({ card, index, onOpen, onMoveNext, onRemove }) {
+import { Draggable } from "@hello-pangea/dnd";
+import { ArrowRightIcon, EditIcon, MoreIcon, TrashIcon } from "./Icons";
+
+function TaskCard({ card, index, readOnly, onOpen, onMoveNext, onRemove }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
 
- useEffect(() => {
+  useEffect(() => {
     if (!menuOpen) return;
     const onDown = (e) => {
       if (menuRef.current && !menuRef.current.contains(e.target)) setMenuOpen(false);
@@ -19,77 +21,92 @@ function TaskCard({ card, index, onOpen, onMoveNext, onRemove }) {
   }, [menuOpen]);
 
   return (
-    <Draggable draggableId={card.id} index={index}>
+    <Draggable draggableId={card.id} index={index} isDragDisabled={readOnly}>
       {(provided, snapshot) => (
         <li
           ref={provided.innerRef}
           {...provided.draggableProps}
           {...provided.dragHandleProps}
-          className={`group flex items-center justify-between gap-2 rounded border px-3 py-2 text-sm ${
-            snapshot.isDragging ? "border-neon" : "border-dim/40"
+          className={`group relative flex items-start justify-between gap-2 border bg-void/90 p-3 text-sm transition-colors ${
+            snapshot.isDragging
+              ? "border-neon bg-elevated shadow-glow"
+              : "border-line hover:border-neon/50"
           }`}
         >
-          <span className="flex-1 cursor-pointer" onClick={() => onOpen(card)}>
-            {card.title}
+          <button
+            type="button"
+            onClick={() => onOpen(card)}
+            className="min-w-0 flex-1 text-left focus:outline-none"
+          >
+            <span className="block break-words font-medium leading-snug text-ink transition-colors group-hover:text-white">
+              {card.title}
+            </span>
             {card.assignee_name && (
-              <span className="ml-2 font-mono text-xs text-dim">@{card.assignee_name}</span>
+              <span className="mt-2 inline-flex items-center gap-1.5 border border-line bg-panel px-2 py-0.5 font-mono text-[11px] text-neon">
+                @{card.assignee_name}
+              </span>
             )}
-          </span>
-          
-          
+          </button>
+
+          {!readOnly && (
             <div ref={menuRef} className="relative shrink-0">
-            <button
-              type="button"
-              title="Tùy chọn"
-              onClick={() => setMenuOpen((v) => !v)}
-              className={`rounded px-1.5 py-0.5 text-dim transition-opacity hover:text-neon ${
-                menuOpen ? "opacity-100" : "opacity-60 md:opacity-0 md:group-hover:opacity-100"
-              }`}
-            >
-              ✎
-            </button>
+              <button
+                type="button"
+                title="Tùy chọn"
+                aria-label="Tùy chọn thẻ"
+                onClick={() => setMenuOpen((v) => !v)}
+                className={`p-1 text-dim transition-opacity hover:text-neon ${
+                  menuOpen ? "opacity-100 text-neon" : "opacity-65 md:opacity-0 md:group-hover:opacity-100"
+                }`}
+              >
+                <MoreIcon className="h-4 w-4" />
+              </button>
 
-            {menuOpen && (
-              <div className="absolute right-0 top-full z-20 mt-1 w-44 overflow-hidden rounded border border-dim/40 bg-[#1c1d22] py-1 font-mono text-xs shadow-lg">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    onOpen(card);
-                  }}
-                  className="block w-full px-3 py-1.5 text-left text-white hover:bg-white/10"
-                >
-                  Mở chi tiết
-                </button>
-
-                {card.status !== "done" && (
+              {menuOpen && (
+                <div className="absolute right-0 top-full z-20 mt-1 w-48 border border-line bg-elevated py-1 font-mono text-xs shadow-glow">
                   <button
                     type="button"
                     onClick={() => {
                       setMenuOpen(false);
-                      onMoveNext(card);
+                      onOpen(card);
                     }}
-                    className="block w-full px-3 py-1.5 text-left text-white hover:bg-white/10"
+                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-ink transition-colors hover:bg-neon/10 hover:text-neon"
                   >
-                    Chuyển sang cột kế →
+                    <EditIcon className="h-3.5 w-3.5" />
+                    <span>Mở chi tiết</span>
                   </button>
-                )}
 
-                <div className="my-1 border-t border-dim/40" />
+                  {card.status !== "done" && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        onMoveNext(card);
+                      }}
+                      className="flex w-full items-center gap-2 px-3 py-2 text-left text-ink transition-colors hover:bg-neon/10 hover:text-neon"
+                    >
+                      <ArrowRightIcon className="h-3.5 w-3.5" />
+                      <span>Chuyển sang cột kế</span>
+                    </button>
+                  )}
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    onRemove(card);
-                  }}
-                  className="block w-full px-3 py-1.5 text-left text-red-400 hover:bg-red-500/10"
-                >
-                  Xóa thẻ
-                </button>
-              </div>
-            )}
-          </div>
+                  <div className="my-1 border-t border-line" />
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onRemove(card);
+                    }}
+                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-magenta transition-colors hover:bg-magenta/10"
+                  >
+                    <TrashIcon className="h-3.5 w-3.5" />
+                    <span>Xóa thẻ</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </li>
       )}
     </Draggable>
