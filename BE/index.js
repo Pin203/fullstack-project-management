@@ -1,3 +1,4 @@
+const { serverError } = require("./utils/serverError");
 require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
@@ -36,6 +37,15 @@ const commentRouter = require("./Router/commentRouter");
 app.use("/api/comments", commentRouter);
 const activityRouter = require("./Router/Activityrouter");
 app.use("/api/activities", activityRouter);
+// Không trả stack trace khi lỗi thoát khỏi handler hoặc JSON không hợp lệ.
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  if (err.status >= 400 && err.status < 500 && Number.isInteger(err.status)) {
+    return res.status(err.status).json({ error: "Yêu cầu không hợp lệ" });
+  }
+  return serverError(res, err);
+});
+
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log(`Server chay tai http://localhost:${PORT}`);

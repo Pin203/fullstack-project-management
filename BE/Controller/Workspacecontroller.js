@@ -1,3 +1,4 @@
+const { serverError } = require("../utils/serverError");
 const Workspacemodel = require('../Model/Workspacemodel')
 const crypto = require("crypto");
 async function getWorkspaces(req, res) {
@@ -5,7 +6,7 @@ async function getWorkspaces(req, res) {
     const workspaces = await Workspacemodel.getWorkspacesByUser(req.userId);
     res.json(workspaces);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return serverError(res, err);
   }
 }
 async function createWork(req, res) {
@@ -21,8 +22,7 @@ async function createWork(req, res) {
  
     res.status(201).json({ message: "Tạo không gian thành công" });
   } catch (err) {
-    console.error("CHI TIẾT LỖI TẠO WORKSPACE:", err);
-    res.status(500).json({ error: err.message });
+    return serverError(res, err);
   }
 }
 async function updateWork(req, res) {
@@ -40,7 +40,7 @@ async function updateWork(req, res) {
     }
     res.status(200).json({ message: "update thành công" });
   } catch (error) {
-    res.status(500).json({ error: error.message }); // Sửa err thành error
+    return serverError(res, error);
   }
 }
 async function deleteWork(req, res) {
@@ -54,7 +54,7 @@ async function deleteWork(req, res) {
     }
     res.status(200).json({ message: "xóa thành công" });
   } catch (err) {
-    res.status(500).json({ error: err.message })
+    return serverError(res, err);
   }
 }
 module.exports = { getWorkspaces, createWork,updateWork,deleteWork };
