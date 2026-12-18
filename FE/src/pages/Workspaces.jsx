@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { createBoard, createWorkspace, getHome, deleteWorkspace } from "../api";
 import { ConfirmModal, PromptModal } from "../components/DialogModal";
-import { ClockIcon, PlusIcon, SearchIcon, UsersIcon } from "../components/Icons";
+import { ClockIcon, PlusIcon, SearchIcon } from "../components/Icons";
 import WorkspaceMenu from "../components/WorkspaceMenu";
 import Sidebar from "../components/Sidebar";
 import {
