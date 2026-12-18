@@ -51,10 +51,26 @@ async function updateTask(id, fields, userId) {
 }
 
 async function deleteTask(id) {
-  await pool.query("DELETE FROM comments WHERE task_id = ?", [id]);
-  await pool.query("DELETE FROM task_activities WHERE task_id = ?", [id]);
-  const [result] = await pool.query("DELETE FROM tasks WHERE id = ?", [id]);
-  return result.affectedRows;
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    await conn.query("DELETE FROM comments WHERE task_id = ?", [id]);
+    await conn.query("DELETE FROM task_activities WHERE task_id = ?", [id]);
+    const [result] = await conn.query("DELETE FROM tasks WHERE id = ?", [id]);
+
+    if (result.affectedRows === 0) {
+      await conn.rollback();
+      return 0;
+    }
+
+    await conn.commit();
+    return result.affectedRows;
+  } catch (error) {
+    await conn.rollback();
+    throw error;
+  } finally {
+    conn.release();
+  }
 }
 
 // Cập nhật nhiều thẻ sau kéo thả, ghi log khi đổi cột
