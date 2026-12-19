@@ -24,7 +24,7 @@ function Login() {
     try {
       const data = await login(email.trim(), password);
       setAuth(data.token, data.user);
-      navigate("/workspaces");
+      navigate(sessionStorage.getItem("pendingInvite") ? "/invite" : "/workspaces");
     } catch (err) {
       setError(err.message);
     } finally {

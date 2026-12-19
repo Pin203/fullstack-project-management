@@ -3,7 +3,6 @@ const crypto = require("crypto");
 const { OAuth2Client } = require("google-auth-library");
 const Usermodel = require("../Model/userModel");
 const { createToken } = require("../utils/token");
-const { acceptPendingInvitations } = require("../utils/Acceptinvitations");
 
 // Đối tượng dùng để hỏi Google "token này có thật không?"
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
@@ -31,8 +30,6 @@ async function register(req, res) {
     const userId = crypto.randomUUID();
     await Usermodel.createUser(userId, name, email, hashed);
 
-    // Nếu email này từng được mời vào workspace nào, cho vào luôn
-    await acceptPendingInvitations(userId, email);
 
     res.status(201).json({ message: "Đăng ký thành công" });
   } catch (err) {
@@ -106,8 +103,6 @@ async function googleLogin(req, res) {
     if (!user) {
       const userId = crypto.randomUUID();
       await Usermodel.createUser(userId, name, email, null);
-      // Email này đã được Google xác minh nên an toàn để nhận lời mời đang chờ
-      await acceptPendingInvitations(userId, email);
       user = { id: userId, name, email };
     }
 
