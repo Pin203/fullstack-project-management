@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { DragDropContext } from "@hello-pangea/dnd";
+import { DragDropContext, Draggable, Droppable } from "@hello-pangea/dnd";
 import {
-  createTask,
+  createTask, getLists, createList, editList, deleteList, reorderLists,
   deleteTask,
   getBoard,
   getMembers,
@@ -11,35 +11,37 @@ import {
   updateTask,
 } from "../api";
 import Column from "../components/Column";
-import { ConfirmModal } from "../components/DialogModal";
+import { ConfirmModal, PromptModal } from "../components/DialogModal";
 import { ArrowLeftIcon } from "../components/Icons";
 import TaskModal from "../components/TaskModal";
 
-// Giữ nguyên giá trị status để khớp 100% với database backend
-const COLUMNS = ["todo", "doing", "test", "done"];
-const NEXT = { todo: "doing", doing: "test", test: "done" };
+const COLORS = [
+  { dot: "bg-neon", border: "border-t-neon" },
+  { dot: "bg-magenta", border: "border-t-magenta" },
+  { dot: "bg-amber", border: "border-t-amber" },
+];
+const COMPLETE = { dot: "bg-emerald", border: "border-t-emerald" };
 
-const COLUMN_META = {
-  todo: { label: "Cần làm", dot: "bg-neon", border: "border-t-neon" },
-  doing: { label: "Đang làm", dot: "bg-magenta", border: "border-t-magenta" },
-  test: { label: "Kiểm tra", dot: "bg-amber", border: "border-t-amber" },
-  done: { label: "Hoàn thành", dot: "bg-emerald", border: "border-t-emerald" },
-};
-
-function groupTasks(tasks) {
-  return COLUMNS.map((status) => ({
-    id: status,
-    title: COLUMN_META[status].label,
-    meta: COLUMN_META[status],
-    cards: tasks
-      .filter((t) => t.status === status)
-      .sort((a, b) => a.position - b.position),
-  }));
+function groupTasks(columns, tasks) {
+  const groups = new Map(columns.map((col, index) => [col.id, {
+    ...col,
+    title: col.name,
+    meta: { ...(col.is_done ? COMPLETE : COLORS[index % COLORS.length]), label: col.name },
+    cards: [],
+  }]));
+  for (const task of tasks) {
+    const list = groups.get(task.list_id);
+    if (!list) throw new Error("Cột đã thay đổi. Hãy tải lại bảng.");
+    list.cards.push(task);
+  }
+  return [...groups.values()];
 }
 
 function BoardContent({ id }) {
   const [board, setBoard] = useState(null);
-  const [lists, setLists] = useState(() => groupTasks([]));
+  const [lists, setLists] = useState([]);
+  const [dialog, setDialog] = useState(null);
+  const [savingLists, setSavingLists] = useState(false);
   const [members, setMembers] = useState([]);
   const [openId, setOpenId] = useState(null);
   const [confirmCard, setConfirmCard] = useState(null);
@@ -56,7 +58,7 @@ function BoardContent({ id }) {
 
   const progress = useMemo(() => {
     const total = lists.reduce((s, l) => s + l.cards.length, 0);
-    const done = lists.find((l) => l.id === "done")?.cards.length ?? 0;
+    const done = lists.reduce((n, l) => n + (l.is_done ? l.cards.length : 0), 0);
     const percent = total ? Math.round((done / total) * 100) : 0;
     return { total, done, percent };
   }, [lists]);
@@ -64,12 +66,12 @@ function BoardContent({ id }) {
   useEffect(() => {
     let alive = true;
 
-    Promise.all([getBoard(id), getTasks(id), getMembers(id)])
-      .then(([b, tasks, m]) => {
+    Promise.all([getBoard(id), getTasks(id), getMembers(id), getLists(id)])
+      .then(([b, tasks, m, columns]) => {
         if (!alive) return;
         setError("");
         setBoard(b);
-        setLists(groupTasks(tasks));
+        setLists(groupTasks(columns, tasks));
         setMembers(m);
       })
       .catch((e) => alive && setError(e.message))
@@ -84,7 +86,7 @@ function BoardContent({ id }) {
   const saveOrder = async (nextLists, affectedIds, snapshot) => {
     const items = nextLists
       .filter((l) => affectedIds.includes(l.id))
-      .flatMap((l) => l.cards.map((c, i) => ({ id: c.id, status: l.id, position: i })));
+      .flatMap((l) => l.cards.map((c, i) => ({ id: c.id, listId: l.id, status: l.legacy_status || "todo", position: i })));
     if (items.length === 0) return;
     try {
       await reorderTasks(items);
@@ -103,7 +105,7 @@ function BoardContent({ id }) {
     const card = {
       id: crypto.randomUUID(),
       title: title.trim(),
-      status: listId,
+      list_id: listId,
       position: list.cards.length,
     };
     setLists((prev) =>
@@ -114,7 +116,7 @@ function BoardContent({ id }) {
         id: card.id,
         title: card.title,
         boardId: id,
-        status: card.status,
+        listId: card.list_id,
         position: card.position,
       });
     } catch (e) {
@@ -123,13 +125,38 @@ function BoardContent({ id }) {
     }
   };
 
-  const onDragEnd = async ({ source, destination }) => {
+  async function saveColumns(request, optimistic) {
+    if (readOnly || savingLists) return;
+    setSavingLists(true);
+    setError("");
+    if (optimistic) setLists(optimistic);
+    try {
+      const columns = await request();
+      setLists((current) => {
+        const cards = new Map(current.map((l) => [l.id, l.cards]));
+        return groupTasks(columns, []).map((l) => ({ ...l, cards: cards.get(l.id) ?? [] }));
+      });
+    } catch (e) {
+      if (optimistic) setLists(lists);
+      setError(e.message);
+    } finally {
+      setSavingLists(false);
+    }
+  }
+
+  const onDragEnd = async ({ source, destination, type }) => {
     if (readOnly || !destination) return;
     if (source.droppableId === destination.droppableId && source.index === destination.index) {
       return;
     }
 
     const snapshot = lists;
+    if (type === "COLUMN") {
+      const ordered = [...lists];
+      const [column] = ordered.splice(source.index, 1);
+      ordered.splice(destination.index, 0, column);
+      return saveColumns(() => reorderLists(id, ordered.map((l) => l.id)), ordered);
+    }
     const next = lists.map((l) => ({ ...l, cards: [...l.cards] }));
     const from = next.find((l) => l.id === source.droppableId);
     const to = next.find((l) => l.id === destination.droppableId);
@@ -137,29 +164,29 @@ function BoardContent({ id }) {
 
     const [moved] = from.cards.splice(source.index, 1);
     if (!moved) return;
-    to.cards.splice(destination.index, 0, { ...moved, status: to.id });
+    to.cards.splice(destination.index, 0, { ...moved, list_id: to.id });
     setLists(next);
 
     await saveOrder(next, [from.id, to.id], snapshot);
   };
 
   const moveTo = async (card, toId) => {
-    if (readOnly || card.status === toId) return;
+    if (readOnly || card.list_id === toId) return;
     const snapshot = lists;
     const next = lists.map((l) => ({ ...l, cards: [...l.cards] }));
-    const from = next.find((l) => l.id === card.status);
+    const from = next.find((l) => l.id === card.list_id);
     const to = next.find((l) => l.id === toId);
     if (!from || !to) return;
 
     from.cards = from.cards.filter((c) => c.id !== card.id);
-    to.cards.push({ ...card, status: toId });
+    to.cards.push({ ...card, list_id: toId });
     setLists(next);
 
     await saveOrder(next, [from.id, to.id], snapshot);
   };
 
   const moveNext = (card) => {
-    const toId = NEXT[card.status];
+    const toId = lists[lists.findIndex((l) => l.id === card.list_id) + 1]?.id;
     if (toId) moveTo(card, toId);
   };
 
@@ -167,7 +194,7 @@ function BoardContent({ id }) {
     if (readOnly || !card) return;
     const snapshot = lists;
     const next = lists.map((l) =>
-      l.id === card.status
+      l.id === card.list_id
         ? { ...l, cards: l.cards.filter((c) => c.id !== card.id) }
         : l
     );
@@ -181,7 +208,7 @@ function BoardContent({ id }) {
       return;
     }
     // Cập nhật lại position trên BE; nếu bước này lỗi không hoàn tác thẻ đã xóa
-    await saveOrder(next, [card.status], null);
+    await saveOrder(next, [card.list_id], null);
   };
 
   const editCard = async (card, fields) => {
@@ -292,34 +319,75 @@ function BoardContent({ id }) {
 
       {loading ? (
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {COLUMNS.map((c) => (
+          {[0, 1, 2, 3].map((c) => (
             <div key={c} className="h-64 animate-pulse border border-line bg-panel/60" />
           ))}
         </div>
       ) : (
         <DragDropContext onDragEnd={onDragEnd}>
-          <div className="mt-6 flex items-start gap-4 overflow-x-auto pb-32 snap-x snap-mandatory">
-            {lists.map((list) => (
-              <Column
-                key={list.id}
-                list={list}
-                readOnly={readOnly}
-                onAddCard={addCard}
-                onOpen={(card) => setOpenId(card.id)}
-                onMoveNext={moveNext}
-                onRemove={(card) => setConfirmCard(card)}
-              />
-            ))}
-          </div>
+          <Droppable droppableId="columns" direction="horizontal" type="COLUMN">
+            {(area) => (
+              <div ref={area.innerRef} {...area.droppableProps}
+                className="mt-6 flex items-start gap-4 overflow-x-auto pb-32">
+                {lists.map((list, index) => (
+                  <Draggable key={list.id} draggableId={`column-${list.id}`} index={index}
+                    isDragDisabled={readOnly || savingLists}>
+                    {(drag) => (
+                      <div ref={drag.innerRef} {...drag.draggableProps} className="shrink-0">
+                        <Column
+                          list={list}
+                          dragHandle={drag.dragHandleProps}
+                          readOnly={readOnly || savingLists}
+                          onRename={() => setDialog({ action: "rename", list })}
+                          onToggleDone={() => saveColumns(() => editList(id, list.id, { isDone: !list.is_done }))}
+                          onDelete={() => setDialog({ action: "delete", list })}
+                          onAddCard={addCard}
+                          onOpen={(card) => setOpenId(card.id)}
+                          onMoveNext={index < lists.length - 1 ? moveNext : null}
+                          onRemove={(card) => setConfirmCard(card)}
+                        />
+                      </div>
+                    )}
+                  </Draggable>
+                ))}
+                {area.placeholder}
+                {!readOnly && (
+                  <button className="shrink-0 border border-dashed border-neon px-5 py-3 text-neon hover:bg-neon/10"
+                    disabled={savingLists} onClick={() => setDialog({ action: "add" })}>
+                    + Thêm cột
+                  </button>
+                )}
+              </div>
+            )}
+          </Droppable>
         </DragDropContext>
       )}
+
+      <PromptModal
+        open={dialog?.action === "add" || dialog?.action === "rename"}
+        title={dialog?.list ? "Đổi tên cột" : "Thêm cột"}
+        label="Tên cột"
+        initialValue={dialog?.list?.name}
+        submitText="Lưu"
+        onClose={() => setDialog(null)}
+        onSubmit={(name) => saveColumns(() => dialog.list
+          ? editList(id, dialog.list.id, { name }) : createList(id, name))}
+      />
+      <ConfirmModal
+        open={dialog?.action === "delete"}
+        title="Xóa cột"
+        message={`Xóa “${dialog?.list?.name}”? Chỉ xóa được cột trống và phải giữ lại ít nhất một cột.`}
+        confirmText="Xác nhận xóa"
+        onClose={() => setDialog(null)}
+        onConfirm={() => saveColumns(() => deleteList(id, dialog.list.id))}
+      />
 
       {openCard && (
         <TaskModal
           key={openCard.id}
           card={openCard}
-          columns={COLUMNS}
-          columnMeta={COLUMN_META}
+          columns={lists.map((l) => l.id)}
+          columnMeta={Object.fromEntries(lists.map((l) => [l.id, l.meta]))}
           members={members}
           readOnly={readOnly}
           onClose={() => setOpenId(null)}
