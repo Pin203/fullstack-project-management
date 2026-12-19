@@ -47,10 +47,10 @@ async function deleteWork(req, res) {
   try {
     const {id} = req.params;
    
-    const affected = await Workspacemodel.deleteWorkspaces(id);
+    const affected = await Workspacemodel.deleteWorkspaces(id, req.userId);
      
     if (affected === 0) {
-      return res.status(404).json({ message: "Không tìm thấy Workspaces để xóa" });
+      return res.status(403).json({ message: "Chỉ chủ sở hữu được xóa workspace" });
     }
     res.status(200).json({ message: "xóa thành công" });
   } catch (err) {

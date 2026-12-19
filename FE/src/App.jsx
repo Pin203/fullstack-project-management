@@ -6,6 +6,7 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import Layout from "@/components/Layout";
 import PageLoader from "@/components/PageLoader";
 
+const Invite = lazy(() => import("@/pages/Invite"));
 const Login = lazy(() => import("@/pages/Login"));
 const Register = lazy(() => import("@/pages/Register"));
 const Workspaces = lazy(() => import("@/pages/Workspaces"));
@@ -18,6 +19,7 @@ function App() {
       <Routes>
         {/* Phần công khai */}
         <Route path="/" element={<Landing />} />
+        <Route path="/invite" element={<Invite />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
 

@@ -268,7 +268,7 @@ function Workspaces() {
                           <span
                             className={`shrink-0 border px-2 py-0.5 font-mono text-[11px] ${roleMeta.style}`}
                           >
-                            {roleMeta.label}
+                            {ws.isOwner ? "Chủ sở hữu" : roleMeta.label}
                           </span>
                         </div>
                         <p className="font-mono text-xs text-dim">

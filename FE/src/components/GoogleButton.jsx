@@ -12,7 +12,7 @@ function GoogleButton({ text = "signin_with", onError }) {
     try {
       const data = await googleLogin(credentialResponse.credential);
       setAuth(data.token, data.user);
-      navigate("/workspaces");
+      navigate(sessionStorage.getItem("pendingInvite") ? "/invite" : "/workspaces");
     } catch (err) {
       onError(err.message);
     }
