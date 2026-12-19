@@ -18,6 +18,10 @@ async function register(req, res) {
       return res.status(400).json({ message: "Thiếu tên, email hoặc mật khẩu" });
     }
 
+    if (typeof password !== "string" || password.length < 6) {
+      return res.status(400).json({ message: "Mật khẩu phải có ít nhất 6 ký tự" });
+    }
+
     const exists = await Usermodel.findUserByEmail(email);
     if (exists) {
       return res.status(400).json({ message: "Email đã được dùng" });
