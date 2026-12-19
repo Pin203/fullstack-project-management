@@ -106,23 +106,16 @@ async function updateRole(req, res) {
       return res.status(400).json({ message: "Vai trò không hợp lệ" });
     }
 
-    const target = await Membershipmodel.findMembershipById(id);
-    if (!target) {
+    const result = await Membershipmodel.changeMembership(id, req.userId, role);
+    if (result === "missing") {
       return res.status(404).json({ message: "Không tìm thấy thành viên" });
     }
-    if (!(await isAdmin(req.userId, target.workspace_id))) {
+    if (result === "forbidden") {
       return res.status(403).json({ message: "Chỉ admin mới được đổi vai trò" });
     }
-
-    // Không hạ quyền admin cuối cùng
-    if (target.role === "admin" && role !== "admin") {
-      const admins = await Membershipmodel.countAdmins(target.workspace_id);
-      if (admins <= 1) {
-        return res.status(400).json({ message: "Workspace phải còn ít nhất 1 admin" });
-      }
+    if (result === "lastAdmin") {
+      return res.status(400).json({ message: "Workspace phải còn ít nhất 1 admin" });
     }
-
-    await Membershipmodel.updateRole(id, role);
     res.json({ message: "Cập nhật vai trò thành công" });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -134,23 +127,16 @@ async function removeMember(req, res) {
   try {
     const { id } = req.params;
 
-    const target = await Membershipmodel.findMembershipById(id);
-    if (!target) {
+    const result = await Membershipmodel.changeMembership(id, req.userId, null);
+    if (result === "missing") {
       return res.status(404).json({ message: "Không tìm thấy thành viên" });
     }
-    if (!(await isAdmin(req.userId, target.workspace_id))) {
+    if (result === "forbidden") {
       return res.status(403).json({ message: "Chỉ admin mới được xóa thành viên" });
     }
-
-    // Không xóa admin cuối cùng
-    if (target.role === "admin") {
-      const admins = await Membershipmodel.countAdmins(target.workspace_id);
-      if (admins <= 1) {
-        return res.status(400).json({ message: "Workspace phải còn ít nhất 1 admin" });
-      }
+    if (result === "lastAdmin") {
+      return res.status(400).json({ message: "Workspace phải còn ít nhất 1 admin" });
     }
-
-    await Membershipmodel.removeMember(id);
     res.json({ message: "Xóa thành viên thành công" });
   } catch (err) {
     res.status(500).json({ error: err.message });
