@@ -7,6 +7,7 @@ const membershipController = require("../Controller/membershipController");
 router.post("/invite", auth, membershipController.inviteMember);
 router.post("/accept-invitation", auth, membershipController.acceptInvitation);
 router.get("/:workspaceId", auth, membershipController.getMembers);
+router.put("/:id/owner", auth, membershipController.transferOwner);
 router.put("/:id", auth, membershipController.updateRole);
 router.delete("/:id", auth, membershipController.removeMember);
 

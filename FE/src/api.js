@@ -131,6 +131,10 @@ export function inviteMember(email, workspaceId, role) {
   return post("/membership/invite", { email, workspaceId, role });
 }
 
+export function transferOwner(membershipId) {
+  return put(`/membership/${encodeURIComponent(membershipId)}/owner`, {});
+}
+
 export function changeRole(membershipId, role) {
   return put(`/membership/${encodeURIComponent(membershipId)}`, { role });
 }

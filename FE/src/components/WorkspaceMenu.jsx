@@ -29,7 +29,7 @@ function WorkspaceMenu({ ws, onDelete }) {
                         Thành viên ({ws.members})
                     </Link>
 
-                    {ws.role === "admin" && (
+                    {ws.isOwner && (
                         <button
                             type="button"
                             onClick={() => {

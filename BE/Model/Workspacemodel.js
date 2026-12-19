@@ -1,3 +1,4 @@
+const { withTransaction } = require("../utils/withTransaction");
 const pool = require("../config/db");
 const crypto = require("crypto");
 
@@ -24,8 +25,8 @@ async function createWorkspaces(workspaceId, name, userId) {
 
     // 1. Thêm workspace với ID đã được Controller sinh sẵn
     await connection.query(
-      "INSERT INTO workspaces (id, name) VALUES (?, ?)",
-      [workspaceId, name]
+      "INSERT INTO workspaces (id, name, owner_id) VALUES (?, ?, ?)",
+      [workspaceId, name, userId]
     );
 
     // 2. Tự sinh một UUID riêng cho bảng memberships để làm khóa chính (id)
@@ -60,12 +61,28 @@ async function updateWorkspaces(name, id) {
   return result.affectedRows;
 }
 
-async function deleteWorkspaces(id) {
-  const [result] = await pool.query(
-    "DELETE FROM workspaces WHERE id = ?",
-    [id]
-  );
-  return result.affectedRows;
+async function deleteWorkspaces(id, actorId) {
+  return withTransaction(async (conn) => {
+    const [[workspace]] = await conn.query(
+      "SELECT owner_id FROM workspaces WHERE id = ? FOR UPDATE", [id]
+    );
+    if (workspace?.owner_id !== actorId) return 0;
+
+    // treollo.sql không bật ON DELETE CASCADE. Xóa từ bảng con lên bảng cha.
+    const scope = `JOIN boards b ON b.id = t.board_id
+                   JOIN projects p ON p.id = b.project_id WHERE p.workspace_id = ?`;
+    await conn.query(`DELETE a FROM task_activities a JOIN tasks t ON t.id = a.task_id ${scope}`, [id]);
+    await conn.query(`DELETE c FROM comments c JOIN tasks t ON t.id = c.task_id ${scope}`, [id]);
+    await conn.query(`DELETE t FROM tasks t ${scope}`, [id]);
+    await conn.query(
+      "DELETE b FROM boards b JOIN projects p ON p.id = b.project_id WHERE p.workspace_id = ?", [id]
+    );
+    await conn.query("DELETE FROM projects WHERE workspace_id = ?", [id]);
+    await conn.query("DELETE FROM invitations WHERE workspace_id = ?", [id]);
+    await conn.query("DELETE FROM memberships WHERE workspace_id = ?", [id]);
+    await conn.query("DELETE FROM workspaces WHERE id = ?", [id]);
+    return 1;
+  });
 }
 async function findWorkspaceById(id) {
   const [rows] = await pool.query(
