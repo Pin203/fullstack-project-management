@@ -1,7 +1,71 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Droppable } from "@hello-pangea/dnd";
-import { PlusIcon } from "./Icons";
+import { MoreIcon, PlusIcon } from "./Icons";
 import TaskCard from "./TaskCard";
+
+function ColumnActions({ list, onRename, onToggleDone, onDelete }) {
+  const [open, setOpen] = useState(false);
+  const root = useRef(null);
+  const trigger = useRef(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function closeOutside(event) {
+      if (!root.current?.contains(event.target)) setOpen(false);
+    }
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("focusin", closeOutside);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("focusin", closeOutside);
+    };
+  }, [open]);
+
+  function select(action) {
+    setOpen(false);
+    trigger.current.focus();
+    action();
+  }
+
+  const item = "block w-full px-3 py-3 text-left hover:bg-panel focus-visible:text-neon";
+  return (
+    <div
+      ref={root}
+      className="relative shrink-0"
+      onKeyDown={(event) => {
+        if (open && event.key === "Escape") {
+          setOpen(false);
+          trigger.current.focus();
+        }
+      }}
+    >
+      <button
+        ref={trigger}
+        type="button"
+        aria-label={`Tùy chọn cột ${list.title}`}
+        aria-expanded={open}
+        onClick={() => {
+          if (!open) root.current.closest("section")?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+          setOpen(!open);
+        }}
+        className="grid size-10 place-items-center text-dim hover:bg-elevated hover:text-neon"
+      >
+        <MoreIcon className="size-5" />
+      </button>
+      {open && (
+        <div className="absolute right-0 top-full z-20 w-56 border border-line bg-elevated py-1 text-sm text-ink shadow-glow">
+          <button type="button" className={item} onClick={() => select(onRename)}>Đổi tên cột</button>
+          <button type="button" className={item} onClick={() => select(onToggleDone)}>
+            {list.is_done ? "Bỏ đánh dấu hoàn thành" : "Đánh dấu là cột hoàn thành"}
+          </button>
+          <button type="button" className={`${item} border-t border-line text-magenta`} onClick={() => select(onDelete)}>
+            Xóa cột
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
 
 function Column({ list, dragHandle, onRename, onToggleDone, onDelete, readOnly, onAddCard, onOpen, onMoveNext, onRemove }) {
   const [adding, setAdding] = useState(false);
@@ -24,9 +88,9 @@ function Column({ list, dragHandle, onRename, onToggleDone, onDelete, readOnly, 
     <section
       className={`w-[85vw] max-w-xs shrink-0 snap-start border border-line border-t-2 ${list.meta.border} bg-panel/80 p-3 md:w-72`}
     >
-      <div className="mb-3 flex items-center justify-between px-1">
-        <div className="flex min-w-0 items-center gap-2" {...dragHandle}>
-          <span className={`h-2 w-2 rounded-full ${list.meta.dot}`} />
+      <div className="mb-2 flex items-center gap-2 pl-1">
+        <div className="flex min-w-0 flex-1 items-center gap-2" {...dragHandle}>
+          <span className={`h-2 w-2 shrink-0 rounded-full ${list.meta.dot}`} />
           <h2 className="break-words min-w-0 text-sm font-semibold uppercase tracking-wide text-ink">
             {list.is_done ? "✓ " : ""}{list.title}
           </h2>
@@ -34,18 +98,10 @@ function Column({ list, dragHandle, onRename, onToggleDone, onDelete, readOnly, 
         <span className="border border-line bg-void px-2 py-0.5 font-mono text-[11px] text-dim">
           {list.cards.length}
         </span>
+        {!readOnly && (
+          <ColumnActions list={list} onRename={onRename} onToggleDone={onToggleDone} onDelete={onDelete} />
+        )}
       </div>
-
-      {!readOnly && (
-        <div className="mb-3 flex items-center gap-3 text-xs text-dim">
-          <button className="hover:text-neon" onClick={onRename}>Đổi tên</button>
-          <label className="flex items-center gap-1">
-            <input type="checkbox" checked={Boolean(list.is_done)} onChange={onToggleDone} />
-            Hoàn thành
-          </label>
-          <button className="ml-auto hover:text-magenta" onClick={onDelete}>Xóa cột</button>
-        </div>
-      )}
       <Droppable type="CARD" droppableId={list.id} isDropDisabled={readOnly}>
         {(provided, snapshot) => (
           <ul
