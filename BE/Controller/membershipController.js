@@ -6,6 +6,7 @@ const { sendInviteMail } = require("../utils/mailer");
 const Usermodel = require("../Model/userModel");
 const Workspacemodel = require("../Model/Workspacemodel");
 
+const { signInvitation, readInvitation } = require("../utils/inviteToken");
 const ROLES = ["admin", "member", "viewer"];
 
 // req.userId do Middleware/auth.js gắn vào sau khi kiểm tra token.
@@ -15,64 +16,56 @@ async function isAdmin(userId, workspaceId) {
   return m?.role === "admin";
 }
 
-// Mời bằng email.
-//  - Email đã có tài khoản: thêm thẳng vào workspace.
-//  - Email chưa có tài khoản: lưu lời mời chờ, họ đăng ký sau sẽ tự vào.
-async function inviteMember(req, res) {
-  
+async function acceptInvitation(req, res) {
   try {
-    const { workspaceId, role } = req.body;
-    const email = req.body.email?.trim().toLowerCase();
-
-    if (!email || !workspaceId || !ROLES.includes(role)) {
-      return res
-        .status(400)
-        .json({ message: "Thiếu email, workspace hoặc vai trò không hợp lệ" });
+    const invite = readInvitation(req.body?.token);
+    const result = invite ? await Invitationmodel.acceptInvitation(invite, req.userId) : "invalid";
+    if (result === "wrongAccount") {
+      return res.status(403).json({ message: "Hãy đăng nhập bằng email được mời." });
     }
-    if (!(await isAdmin(req.userId, workspaceId))) {
+    if (result !== "accepted") {
+      return res.status(400).json({ message: "Lời mời không hợp lệ hoặc đã hết hạn. Hãy xin lời mời mới." });
+    }
+    res.json({ message: "Đã tham gia workspace." });
+  } catch (err) {
+    return serverError(res, err);
+  }
+}
+
+async function inviteMember(req, res) {
+  try {
+    const { workspaceId, role, email: input } = req.body ?? {};
+    const email = typeof input === "string" ? input.trim().toLowerCase() : "";
+    if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email) ||
+        typeof workspaceId !== "string" || !workspaceId || !ROLES.includes(role)) {
+      return res.status(400).json({ message: "Email, workspace hoặc vai trò không hợp lệ" });
+    }
+    const invite = { id: crypto.randomUUID(), email, workspaceId, role, invitedBy: req.userId };
+    const result = await Invitationmodel.createInvitation(invite);
+    if (result === "forbidden") {
       return res.status(403).json({ message: "Chỉ admin mới được mời thành viên" });
     }
-
-    const user = await Usermodel.findUserByEmail(email);
-  
-    if (user) {
-      const existing = await Membershipmodel.findMembership(user.id, workspaceId);
-      if (existing) {
-        return res.status(400).json({ message: "Người này đã ở trong workspace" });
-      }
-      await Membershipmodel.addMember(crypto.randomUUID(), user.id, workspaceId, role);
-      return res.status(201).json({ message: "Đã thêm vào workspace", status: "added" });
+    if (result === "member") {
+      return res.status(400).json({ message: "Người này đã ở trong workspace" });
     }
 
-    await Invitationmodel.createInvitation(
-      crypto.randomUUID(),
-      email,
-      workspaceId,
-      role,
-      req.userId
-    );
-    let mailSent = true;
+    const inviter = await Usermodel.findUserById(req.userId);
+    const workspace = await Workspacemodel.findWorkspaceById(workspaceId);
     try {
-      const inviter = await Usermodel.findUserById(req.userId);
-      const workspace = await Workspacemodel.findWorkspaceById(workspaceId);
       await sendInviteMail({
         to: email,
         inviterName: inviter?.name || "Một thành viên",
         workspaceName: workspace?.name || "workspace",
         role,
-        hasAccount: false,
+        token: signInvitation(invite),
       });
-   } catch (mailErr) {
-  mailSent = false;
-  console.error("Gửi mail mời lỗi:", mailErr);
-}
-
+    } catch {
+      return res.status(502).json({ message: "Không gửi được email. Hãy gửi lại lời mời." });
+    }
     res.status(201).json({
-      message: mailSent
-        ? "Đã gửi email mời. Họ đăng ký xong sẽ tự vào workspace."
-        : "Đã lưu lời mời nhưng gửi email thất bại. Họ đăng ký bằng đúng email này vẫn sẽ tự vào workspace.",
+      message: "Đã gửi email. Người nhận cần xác nhận trong 24 giờ.",
       status: "pending",
-      mailSent,
+      mailSent: true,
     });
   } catch (err) {
     if (err.code === "ER_DUP_ENTRY") {
@@ -144,4 +137,4 @@ async function removeMember(req, res) {
   }
 }
 
-module.exports = { inviteMember, getMembers, updateRole, removeMember };
+module.exports = { inviteMember, acceptInvitation, getMembers, updateRole, removeMember };

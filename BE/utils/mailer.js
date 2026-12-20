@@ -16,27 +16,24 @@ function escapeHtml(str) {
     .replace(/'/g, "&#39;");
 }
 
-// Gửi mail mời. Lỗi gửi mail không được làm hỏng việc mời, nên bắt lỗi ở nơi gọi.
-async function sendInviteMail({ to, inviterName, workspaceName, role, hasAccount }) {
-  const link = hasAccount
-  ? `${process.env.APP_URL}/workspaces`
-  : `${process.env.APP_URL}/register?email=${encodeURIComponent(to)}`;
-  await transporter.sendMail({
+async function sendInviteMail({ to, inviterName, workspaceName, role, token }) {
+  const link = new URL("/invite", process.env.APP_URL);
+  if (link.protocol !== "https:" && !["localhost", "127.0.0.1"].includes(link.hostname)) {
+    throw new Error("APP_URL cần HTTPS");
+  }
+  link.hash = token;
+  const info = await transporter.sendMail({
     from: `"CAP" <${process.env.SMTP_USER}>`,
-    to,
+    to: { address: to, name: "" },
     subject: `${inviterName} mời bạn vào workspace "${workspaceName}"`,
     html: `
-      <p>Xin chào,</p>
-      <p><b>${escapeHtml(inviterName)}</b> mời bạn tham gia workspace <b>${escapeHtml(workspaceName)}</b>
-         với vai trò <b>${escapeHtml(ROLE_LABEL[role] ?? role)}</b>.</p>
-      <p>${
-        hasAccount
-          ? "Bạn đã được thêm vào workspace, đăng nhập để xem."
-          : `Hãy đăng ký bằng đúng email này (${escapeHtml(to)}) để tự động vào workspace.`
-      }</p>
-      <p><a href="${escapeHtml(link)}">${hasAccount ? "Mở CAP" : "Đăng ký ngay"}</a></p>
+      <p><b>${escapeHtml(inviterName)}</b> mời bạn vào workspace <b>${escapeHtml(workspaceName)}</b>
+         với vai trò <b>${escapeHtml(ROLE_LABEL[role])}</b>.</p>
+      <p>Đăng nhập hoặc đăng ký bằng email này và xác nhận trong 24 giờ. Không chuyển tiếp liên kết.</p>
+      <p><a href="${escapeHtml(link.href)}">Xem lời mời</a></p>
     `,
   });
+  if (!info.accepted?.length) throw new Error("SMTP từ chối lời mời");
 }
 
 module.exports = { sendInviteMail };
