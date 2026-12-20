@@ -53,7 +53,7 @@ function TaskModal({
     setRefreshKey((k) => k + 1);
   };
 
-  const statusMeta = columnMeta?.[card.status];
+  const statusMeta = columnMeta?.[card.list_id];
 
   return (
     <div
@@ -78,7 +78,7 @@ function TaskModal({
             <div className="mt-2 flex items-center gap-2">
               <span className="inline-flex items-center gap-1.5 border border-line bg-void px-2.5 py-0.5 font-mono text-xs text-ink">
                 <span className={`h-2 w-2 rounded-full ${statusMeta?.dot ?? "bg-neon"}`} />
-                {statusMeta?.label ?? card.status}
+                {statusMeta?.label ?? card.list_id}
               </span>
               {readOnly && (
                 <span className="border border-amber/40 bg-amber/10 px-2 py-0.5 font-mono text-[11px] text-amber">
@@ -178,7 +178,7 @@ function TaskModal({
               <select
                 id="modal-status"
                 disabled={readOnly}
-                value={card.status}
+                value={card.list_id}
                 onChange={(e) => changeStatus(e.target.value)}
                 className="w-full border border-line bg-void px-2.5 py-2 font-mono text-xs text-ink outline-none focus:border-neon disabled:opacity-60"
               >

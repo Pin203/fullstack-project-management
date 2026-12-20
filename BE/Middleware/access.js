@@ -20,7 +20,7 @@ const find = {
   workspace: (src, key) => (req) => req[src][key], // đã là id workspace
   // kéo thả: body.items = [{ id, status, position }, ...]
   taskItems: async (req) => {
-    const items = req.body.items || [];
+    const items = Array.isArray(req.body?.items) ? req.body.items : [];
     const ids = [...new Set(items.map((i) => i?.id).filter(Boolean))];
     if (ids.length === 0 || ids.length !== items.length) {
       return { errorStatus: 400, errorMessage: "Danh sách items không hợp lệ" };
