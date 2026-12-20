@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   changeRole,
+  transferOwner,
   getHome,
   getWorkspaceMembers,
   inviteMember,
@@ -12,7 +13,7 @@ import { ArrowLeftIcon, TrashIcon } from "../components/Icons";
 import { getSavedUser } from "../utils/auth";
 
 const ROLES = [
-  { value: "admin", label: "Quản lí", hint: "Làm mọi việc và quản lý thành viên" },
+  { value: "admin", label: "Quản lí", hint: "Quản lý công việc, thành viên và người xem" },
   { value: "member", label: "Thành viên", hint: "Tạo, sửa, kéo thẻ, giao việc, bình luận" },
   { value: "viewer", label: "Chỉ xem", hint: "Chỉ xem, không sửa được gì" },
 ];
@@ -33,6 +34,8 @@ function Members() {
   const [inviting, setInviting] = useState(false);
   const [confirmTarget, setConfirmTarget] = useState(null);
   const [tick, setTick] = useState(0);
+  const navigate = useNavigate();
+  const [successor, setSuccessor] = useState(null);
   const myId = getSavedUser()?.id;
 
   useEffect(() => {
@@ -55,6 +58,9 @@ function Members() {
     setTick((t) => t + 1);
   };
   const isAdmin = ws?.role === "admin";
+
+  const isOwner = ws?.isOwner;
+  const allowedRoles = ROLES.filter((r) => isOwner || r.value !== "admin");
 
   async function handleInvite(e) {
     e.preventDefault();
@@ -79,10 +85,10 @@ function Members() {
     setNotice("");
     try {
       await changeRole(m.id, newRole);
+      reload();
     } catch (err) {
       setError(err.message);
     }
-    reload();
   }
 
   async function handleRemove(m) {
@@ -90,6 +96,7 @@ function Members() {
     setNotice("");
     try {
       await removeMember(m.id);
+      if (m.user_id === myId) return navigate("/workspaces");
       reload();
     } catch (err) {
       setError(err.message);
@@ -117,7 +124,7 @@ function Members() {
         </div>
         {ws && (
           <span className="border border-line bg-panel px-3 py-1 font-mono text-xs text-dim">
-            Vai trò của bạn: <strong className="text-ink">{roleLabel(ws.role)}</strong>
+            Vai trò của bạn: <strong className="text-ink">{isOwner ? "Chủ sở hữu" : roleLabel(ws.role)}</strong>
           </span>
         )}
       </div>
@@ -156,7 +163,7 @@ function Members() {
               onChange={(e) => setRole(e.target.value)}
               className={selectClass}
             >
-              {ROLES.map((r) => (
+              {allowedRoles.map((r) => (
                 <option key={r.value} value={r.value}>
                   {r.label}
                 </option>
@@ -171,7 +178,7 @@ function Members() {
             </button>
           </div>
           <ul className="grid gap-1.5 border-t border-line pt-3 font-mono text-xs text-dim sm:grid-cols-3">
-            {ROLES.map((r) => (
+            {allowedRoles.map((r) => (
               <li key={r.value}>
                 <span className="text-ink">{r.label}:</span> {r.hint}
               </li>
@@ -213,14 +220,21 @@ function Members() {
                 </div>
 
                 <div className="flex items-center gap-3">
-                  {isAdmin && !isMe ? (
+                  {isOwner && !isMe && m.role === "admin" && (
+                    <button className="text-xs text-neon" onClick={() => setSuccessor(m)}>Chuyển quyền sở hữu</button>
+                  )}
+                  {isMe && !isAdmin && (
+                    <button className="text-xs text-magenta" onClick={() => setConfirmTarget(m)}>Rời workspace</button>
+                  )}
+                  {isAdmin && !m.is_owner && (isOwner || isMe || m.role !== "admin") ? (
                     <>
                       <select
                         value={m.role}
                         onChange={(e) => handleRole(m, e.target.value)}
                         className={selectClass}
                       >
-                        {ROLES.map((r) => (
+                        {isMe && <option value="admin">Quản lí</option>}
+                        {allowedRoles.map((r) => (
                           <option key={r.value} value={r.value}>
                             {r.label}
                           </option>
@@ -230,15 +244,15 @@ function Members() {
                         type="button"
                         onClick={() => setConfirmTarget(m)}
                         className="inline-flex items-center gap-1 font-mono text-xs text-dim transition-colors hover:text-magenta"
-                        title={`Xóa ${m.name}`}
+                        title={isMe ? "Rời workspace" : `Xóa ${m.name}`}
                       >
                         <TrashIcon className="h-3.5 w-3.5" />
-                        <span>Xóa</span>
+                        <span>{isMe ? "Rời workspace" : "Xóa"}</span>
                       </button>
                     </>
                   ) : (
                     <span className="border border-line bg-void px-2.5 py-0.5 font-mono text-[11px] text-ink">
-                      {roleLabel(m.role)}
+                      {m.is_owner ? "Chủ sở hữu" : roleLabel(m.role)}
                     </span>
                   )}
                 </div>
@@ -249,14 +263,30 @@ function Members() {
       </div>
 
       <ConfirmModal
+        open={Boolean(successor)}
+        title="Chuyển quyền sở hữu"
+        message={`Chuyển workspace cho ${successor?.name} (${successor?.email})? Bạn sẽ thành Admin và các lời mời Admin đang chờ sẽ bị hủy.`}
+        confirmText="Xác nhận chuyển"
+        onClose={() => setSuccessor(null)}
+        onConfirm={async () => {
+          try {
+            await transferOwner(successor.id);
+            setRole("member");
+            reload();
+          } catch (err) {
+            setError(err.message);
+          }
+        }}
+      />
+      <ConfirmModal
         open={Boolean(confirmTarget)}
-        title="Xóa thành viên khỏi workspace"
+        title={confirmTarget?.user_id === myId ? "Rời workspace" : "Xóa thành viên khỏi workspace"}
         message={
           confirmTarget
             ? `Bạn có chắc muốn xóa "${confirmTarget.name}" (${confirmTarget.email}) khỏi workspace này?`
             : ""
         }
-        confirmText="Xóa thành viên"
+        confirmText={confirmTarget?.user_id === myId ? "Rời workspace" : "Xóa thành viên"}
         onClose={() => setConfirmTarget(null)}
         onConfirm={() => handleRemove(confirmTarget)}
       />

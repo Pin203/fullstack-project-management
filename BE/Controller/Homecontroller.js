@@ -20,6 +20,7 @@ async function getHome(req, res) {
       id: ws.id,
       name: ws.name,
       role: ws.role,
+      isOwner: Boolean(ws.is_owner),
       members: Number(ws.members),
       projects: projects
         .filter((p) => p.workspace_id === ws.id)

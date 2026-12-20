@@ -9,13 +9,6 @@ const Workspacemodel = require("../Model/Workspacemodel");
 const { signInvitation, readInvitation } = require("../utils/inviteToken");
 const ROLES = ["admin", "member", "viewer"];
 
-// req.userId do Middleware/auth.js gắn vào sau khi kiểm tra token.
-// Hàm này trả lời: "người đang gọi API có phải admin của workspace này không?"
-async function isAdmin(userId, workspaceId) {
-  const m = await Membershipmodel.findMembership(userId, workspaceId);
-  return m?.role === "admin";
-}
-
 async function acceptInvitation(req, res) {
   try {
     const invite = readInvitation(req.body?.token);
@@ -43,7 +36,7 @@ async function inviteMember(req, res) {
     const invite = { id: crypto.randomUUID(), email, workspaceId, role, invitedBy: req.userId };
     const result = await Invitationmodel.createInvitation(invite);
     if (result === "forbidden") {
-      return res.status(403).json({ message: "Chỉ admin mới được mời thành viên" });
+      return res.status(403).json({ message: "Bạn không có quyền gửi hoặc thay thế lời mời này" });
     }
     if (result === "member") {
       return res.status(400).json({ message: "Người này đã ở trong workspace" });
@@ -105,10 +98,7 @@ async function updateRole(req, res) {
       return res.status(404).json({ message: "Không tìm thấy thành viên" });
     }
     if (result === "forbidden") {
-      return res.status(403).json({ message: "Chỉ admin mới được đổi vai trò" });
-    }
-    if (result === "lastAdmin") {
-      return res.status(400).json({ message: "Workspace phải còn ít nhất 1 admin" });
+      return res.status(403).json({ message: "Bạn không có quyền đổi vai trò này" });
     }
     res.json({ message: "Cập nhật vai trò thành công" });
   } catch (err) {
@@ -116,7 +106,7 @@ async function updateRole(req, res) {
   }
 }
 
-// Xóa thành viên (chỉ admin)
+// Xóa thành viên hoặc tự rời workspace
 async function removeMember(req, res) {
   try {
     const { id } = req.params;
@@ -126,10 +116,7 @@ async function removeMember(req, res) {
       return res.status(404).json({ message: "Không tìm thấy thành viên" });
     }
     if (result === "forbidden") {
-      return res.status(403).json({ message: "Chỉ admin mới được xóa thành viên" });
-    }
-    if (result === "lastAdmin") {
-      return res.status(400).json({ message: "Workspace phải còn ít nhất 1 admin" });
+      return res.status(403).json({ message: "Bạn không có quyền xóa thành viên này" });
     }
     res.json({ message: "Xóa thành viên thành công" });
   } catch (err) {
@@ -137,4 +124,15 @@ async function removeMember(req, res) {
   }
 }
 
-module.exports = { inviteMember, acceptInvitation, getMembers, updateRole, removeMember };
+async function transferOwner(req, res) {
+  try {
+    const result = await Membershipmodel.transferOwner(req.params.id, req.userId);
+    if (result === "forbidden") return res.status(403).json({ message: "Chỉ chủ sở hữu được chuyển quyền" });
+    if (result !== "ok") return res.status(400).json({ message: "Hãy chọn một Admin khác trong workspace" });
+    res.json({ message: "Đã chuyển quyền sở hữu" });
+  } catch (err) {
+    return serverError(res, err);
+  }
+}
+
+module.exports = { transferOwner, inviteMember, acceptInvitation, getMembers, updateRole, removeMember };

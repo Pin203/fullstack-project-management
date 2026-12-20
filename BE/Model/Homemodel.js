@@ -4,7 +4,7 @@ const pool = require("../config/db");
 // Chỉ lấy qua bảng memberships nên không bao giờ lộ workspace của người khác.
 async function getWorkspacesByUser(userId) {
   const [rows] = await pool.query(
-    `SELECT w.id, w.name, m.role,
+    `SELECT w.id, w.name, m.role, (w.owner_id = m.user_id) AS is_owner,
             (SELECT COUNT(*) FROM memberships WHERE workspace_id = w.id) AS members
      FROM memberships m
      JOIN workspaces w ON w.id = m.workspace_id
