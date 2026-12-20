@@ -1,3 +1,5 @@
+const { withTransaction } = require("../utils/withTransaction");
+const { seedLists } = require("./listModel");
 const pool = require("../config/db");
 
 // Model = nơi DUY NHẤT được viết câu lệnh SQL, chạm vào database
@@ -13,12 +15,11 @@ async function getBoardById(id) {
   return rows[0];
 }
 
-async function creatboabr(id, name,projectId) {
-  const [result] = await pool.query(
-    "INSERT INTO  boards (id, name, project_id ) VALUES (?,?,?) ",
-    [id, name, projectId],
-  );
-   return result;
+async function creatboabr(id, name, projectId) {
+  return withTransaction(async (conn) => {
+    await conn.query("INSERT INTO boards (id, name, project_id) VALUES (?,?,?)", [id, name, projectId]);
+    await seedLists(conn, id);
+  });
 }
 async function updateboabr(name,id) {
      const [result] = await pool.query(

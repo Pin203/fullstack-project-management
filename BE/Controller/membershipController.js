@@ -79,7 +79,7 @@ async function getMembers(req, res) {
     const members = await Membershipmodel.getMembersByWorkspace(workspaceId);
     res.json(members);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return serverError(res, err);
   }
 }
 
@@ -102,7 +102,7 @@ async function updateRole(req, res) {
     }
     res.json({ message: "Cập nhật vai trò thành công" });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return serverError(res, err);
   }
 }
 
@@ -120,7 +120,7 @@ async function removeMember(req, res) {
     }
     res.json({ message: "Xóa thành viên thành công" });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return serverError(res, err);
   }
 }
 

@@ -1,3 +1,5 @@
+const { getLists } = require("./listModel");
+const { withTransaction } = require("../utils/withTransaction");
 const pool = require("../config/db");
 const { logActivity } = require("./Activitymodel");
 
@@ -13,12 +15,28 @@ async function getTasksByBoard(boardId) {
   return rows;
 }
 
-async function createTask(id, title, boardId, assigneeId, status, position) {
-  const [result] = await pool.query(
-    "INSERT INTO tasks (id, title, board_id, assignee_id, status, position) VALUES (?, ?, ?, ?, ?, ?)",
-    [id, title, boardId, assigneeId, status, position]
-  );
-  return result.insertId;
+// listId quyết định cột. Client cũ vẫn có thể gửi mã của bốn cột ban đầu.
+function destination(lists, { listId, status }) {
+  return lists.find((l) => listId === undefined
+    ? l.legacy_status && l.legacy_status === status
+    : l.id === listId);
+}
+
+function legacyStatus(list) {
+  if (list.is_done) return "done";
+  return list.legacy_status && list.legacy_status !== "done" ? list.legacy_status : "todo";
+}
+
+async function createTask(id, title, boardId, assigneeId, status, position, listId) {
+  return withTransaction(async (conn) => {
+    const list = destination(await getLists(boardId, conn, true), { listId, status });
+    if (!list || !Number.isSafeInteger(position) || position < 0) return false;
+    await conn.query(
+      "INSERT INTO tasks (id, title, board_id, assignee_id, status, position, list_id) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      [id, title, boardId, assigneeId, legacyStatus(list), position, list.id]
+    );
+    return true;
+  });
 }
 
 // Chỉ sửa trường nào được gửi lên
@@ -75,32 +93,31 @@ async function deleteTask(id) {
 
 // Cập nhật nhiều thẻ sau kéo thả, ghi log khi đổi cột
 async function reorderTasks(items, userId) {
-  if (items.length === 0) return;
-  const conn = await pool.getConnection();
-  try {
-    await conn.beginTransaction();
-    const [olds] = await conn.query("SELECT id, status FROM tasks WHERE id IN (?)", [
-      items.map((i) => i.id),
-    ]);
-    const oldStatus = Object.fromEntries(olds.map((o) => [o.id, o.status]));
+  return withTransaction(async (conn) => {
+    const ids = items.map((item) => item.id);
+    const [boards] = await conn.query("SELECT DISTINCT board_id FROM tasks WHERE id IN (?)", [ids]);
+    if (boards.length !== 1) return false;
+    const boardId = boards[0].board_id;
+    const lists = await getLists(boardId, conn, true);
+    const [old] = await conn.query(
+      "SELECT id, list_id FROM tasks WHERE board_id = ? AND id IN (?) FOR UPDATE", [boardId, ids]
+    );
+    const origins = new Map(old.map((t) => [t.id, lists.find((l) => l.id === t.list_id)]));
+    const moves = items.map((item) => ({
+      ...item, from: origins.get(item.id), to: destination(lists, item),
+    }));
+    if (moves.some(({ from, to, position }) =>
+      !from || !to || !Number.isSafeInteger(position) || position < 0)) return false;
 
-    for (const t of items) {
-      await conn.query("UPDATE tasks SET status = ?, position = ? WHERE id = ?", [
-        t.status,
-        t.position,
-        t.id,
-      ]);
-      if (oldStatus[t.id] && oldStatus[t.id] !== t.status) {
-        await logActivity(conn, t.id, userId, "moved", oldStatus[t.id], t.status);
+    for (const { id, from, to, position } of moves) {
+      await conn.query("UPDATE tasks SET list_id = ?, status = ?, position = ? WHERE id = ?",
+        [to.id, legacyStatus(to), position, id]);
+      if (from.id !== to.id) {
+        await logActivity(conn, id, userId, "moved", from.name, to.name);
       }
     }
-    await conn.commit();
-  } catch (err) {
-    await conn.rollback();
-    throw err;
-  } finally {
-    conn.release();
-  }
+    return true;
+  });
 }
 
 module.exports = { getTasksByBoard, createTask, updateTask, deleteTask, reorderTasks };

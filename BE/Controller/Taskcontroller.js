@@ -1,3 +1,4 @@
+const { serverError } = require("../utils/serverError");
 const crypto = require("crypto");
 const Taskmodel = require("../Model/Taskmodel");
 const Membershipmodel = require("../Model/membershipModel");
@@ -30,7 +31,7 @@ async function getTask(req, res) {
     // -> đi ngược lên Router -> lên trình duyệt, hiện lên màn hình
     res.json(task)
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return serverError(res, err);
   }
 }
 async function createTask(req, res) {
@@ -44,12 +45,15 @@ async function createTask(req, res) {
     if (errMsg) return res.status(400).json({ message: errMsg });
     const taskId = id || crypto.randomUUID();
     // gửi xuống model 
-    await Taskmodel.createTask(taskId, title.trim(), boardId, assigneeId || null, status, position);
+    const created = await Taskmodel.createTask(
+      taskId, title.trim(), boardId, assigneeId || null, status, position, req.body.listId
+    );
+    if (!created) return res.status(400).json({ message: "Cột hoặc vị trí không hợp lệ" });
 
 
     res.status(201).json({ id: taskId, message: "Tạo task thành công" });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return serverError(res, err);
   }
 
 }
@@ -75,7 +79,7 @@ async function updateTask(req, res) {
     }
     res.status(200).json({ message: "update thành công" });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return serverError(res, err);
   }
 }
 async function deleteTask(req, res) {
@@ -90,7 +94,7 @@ async function deleteTask(req, res) {
     }
     res.status(200).json({ message: "Xóa task thành công" });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return serverError(res, err);
   }
 }
 async function reorderTasks(req, res) {
@@ -99,10 +103,11 @@ async function reorderTasks(req, res) {
     if (!Array.isArray(items)) {
       return res.status(400).json({ error: "Thiếu items" });
     }
-    await Taskmodel.reorderTasks(req.body.items, req.userId);
+    const moved = await Taskmodel.reorderTasks(items, req.userId);
+    if (!moved) return res.status(400).json({ message: "Thẻ, cột hoặc vị trí không hợp lệ" });
     res.status(200).json({ message: "Cập nhật thứ tự thành công" });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return serverError(res, err);
   }
 }
 

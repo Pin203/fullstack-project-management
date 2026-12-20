@@ -1,3 +1,4 @@
+const { serverError } = require("../utils/serverError");
 const Projectmodel = require("../Model/Projectmodel")
 
 
@@ -15,7 +16,7 @@ async function getProject(req, res) {
         // -> đi ngược lên Router -> lên trình duyệt, hiện lên màn hình
         res.json(project)
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        return serverError(res, err);
     }
 }
 async function createProject(req, res) {
@@ -27,7 +28,7 @@ async function createProject(req, res) {
         
         res.status(201).json({ message: "Tạo task thành công" });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        return serverError(res, err);
     }
 
 }
@@ -46,7 +47,7 @@ async function updateproject(req, res) {
         }
         res.status(200).json({ message: "update thành công" });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        return serverError(res, err);
     }
 
 }
@@ -61,7 +62,7 @@ async function deleteproject(req, res) {
     }
     res.status(200).json({ message: "xóa thành công" });
   } catch (err) {
-    res.status(500).json({ error: err.message })
+    return serverError(res, err);
   }
 }
 module.exports ={

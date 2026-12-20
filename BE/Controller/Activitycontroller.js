@@ -1,3 +1,4 @@
+const { serverError } = require("../utils/serverError");
 const Activitymodel = require("../Model/Activitymodel");
 
 async function getActivities(req, res) {
@@ -6,7 +7,7 @@ async function getActivities(req, res) {
     if (!taskId) return res.status(400).json({ error: "Thiếu taskId" });
     res.json(await Activitymodel.getActivitiesByTask(taskId));
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return serverError(res, err);
   }
 }
 
