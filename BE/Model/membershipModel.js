@@ -1,3 +1,4 @@
+const { withTransaction } = require("../utils/withTransaction");
 const pool = require("../config/db");
 
 // Thêm 1 người vào workspace với 1 vai trò: "admin" | "member" | "viewer"
@@ -36,28 +37,37 @@ async function findMembershipById(id) {
   return rows[0];
 }
 
-// Đếm số admin của workspace (không cho xóa hoặc hạ quyền admin cuối cùng)
-async function countAdmins(workspaceId) {
-  const [rows] = await pool.query(
-    "SELECT COUNT(*) AS total FROM memberships WHERE workspace_id = ? AND role = 'admin'",
-    [workspaceId]
-  );
-  return rows[0].total;
-}
+// Khóa cùng một workspace trước khi đọc lại quyền và thay đổi thành viên.
+// nextRole = null chỉ dùng cho thao tác xóa.
+async function changeMembership(id, actorId, nextRole) {
+  const membership = await findMembershipById(id);
+  if (!membership) return "missing";
+  const workspaceId = membership.workspace_id;
 
-// Đổi vai trò. Trả về số dòng bị sửa (0 nghĩa là không tìm thấy id).
-async function updateRole(id, role) {
-  const [result] = await pool.query(
-    "UPDATE memberships SET role = ? WHERE id = ?",
-    [role, id]
-  );
-  return result.affectedRows;
-}
+  return withTransaction(async (conn) => {
+    await conn.query("SELECT id FROM workspaces WHERE id = ? FOR UPDATE", [workspaceId]);
+    const [targets] = await conn.query(
+      "SELECT role FROM memberships WHERE id = ? AND workspace_id = ? FOR UPDATE",
+      [id, workspaceId]
+    );
+    if (!targets.length) return "missing";
 
-// Xóa 1 thành viên khỏi workspace. Trả về số dòng bị xóa.
-async function removeMember(id) {
-  const [result] = await pool.query("DELETE FROM memberships WHERE id = ?", [id]);
-  return result.affectedRows;
+    const [admins] = await conn.query(
+      "SELECT user_id FROM memberships WHERE workspace_id = ? AND role = 'admin' FOR UPDATE",
+      [workspaceId]
+    );
+    if (!admins.some((admin) => admin.user_id === actorId)) return "forbidden";
+    if (targets[0].role === "admin" && nextRole !== "admin" && admins.length <= 1) {
+      return "lastAdmin";
+    }
+
+    if (nextRole === null) {
+      await conn.query("DELETE FROM memberships WHERE id = ?", [id]);
+    } else {
+      await conn.query("UPDATE memberships SET role = ? WHERE id = ?", [nextRole, id]);
+    }
+    return "ok";
+  });
 }
 
 module.exports = {
@@ -65,8 +75,5 @@ module.exports = {
   getMembersByWorkspace,
   findMembership,
   findMembershipById,
-  countAdmins,
-  updateRole,
-  removeMember,
- 
+  changeMembership,
 };
