@@ -1,3 +1,4 @@
+const { serverError } = require("../utils/serverError");
 const Homemodel = require("../Model/Homemodel");
 
 // Trả về mọi thứ trang chủ cần trong 1 lần gọi:
@@ -38,7 +39,7 @@ async function getHome(req, res) {
 
     res.json(result);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return serverError(res, err);
   }
 }
 
