@@ -33,6 +33,7 @@ const userRouter = require("./Router/userRouter");
 app.use("/api/users", userRouter);
 const homeRouter = require("./Router/Homerouter");
 app.use("/api/home", homeRouter);
+app.use("/api/inbox", require("./Router/inbox"));
 const commentRouter = require("./Router/commentRouter");
 app.use("/api/comments", commentRouter);
 const activityRouter = require("./Router/Activityrouter");

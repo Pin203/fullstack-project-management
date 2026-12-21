@@ -47,6 +47,9 @@ const post = (path, body) => request(path, { method: "POST", body: JSON.stringif
 const put = (path, body) => request(path, { method: "PUT", body: JSON.stringify(body) });
 const del = (path) => request(path, { method: "DELETE" });
 
+export const getInbox = () => get("/inbox");
+export const readNotice = (id) => del(`/inbox/${encodeURIComponent(id)}`);
+
 // Workspace
 export function createWorkspace(name) {
   return post("/works", { name });
