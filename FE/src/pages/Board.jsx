@@ -11,6 +11,8 @@ import {
   updateTask,
 } from "../api";
 import { vietnamToday } from "../utils/deadline";
+import TaskFilter from "../components/TaskFilter";
+import { matchesTask } from "../utils/taskFilter";
 import Column from "../components/Column";
 import { ConfirmModal, PromptModal } from "../components/DialogModal";
 import { ArrowLeftIcon } from "../components/Icons";
@@ -59,6 +61,13 @@ function BoardContent({ id }) {
   const [confirmCard, setConfirmCard] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  const [filter, setFilter] = useState({});
+  const filtering = Object.values(filter).some(Boolean);
+  const visible = filtering ? lists.map((list) => ({
+    ...list,
+    cards: list.cards.filter((card) => matchesTask(card, filter, list.is_done, today)),
+  })) : lists;
 
   const openCard = useMemo(
     () => lists.flatMap((l) => l.cards).find((c) => c.id === openId) ?? null,
@@ -157,7 +166,7 @@ function BoardContent({ id }) {
   }
 
   const onDragEnd = async ({ source, destination, type }) => {
-    if (readOnly || !destination) return;
+    if (readOnly || filtering || !destination) return;
     if (source.droppableId === destination.droppableId && source.index === destination.index) {
       return;
     }
@@ -329,6 +338,8 @@ function BoardContent({ id }) {
         </p>
       )}
 
+      {board && <TaskFilter filter={filter} setFilter={setFilter} members={members}
+        active={filtering} count={visible.reduce((n, l) => n + l.cards.length, 0)} />}
       {loading ? (
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[0, 1, 2, 3].map((c) => (
@@ -341,16 +352,16 @@ function BoardContent({ id }) {
             {(area) => (
               <div ref={area.innerRef} {...area.droppableProps}
                 className="mt-6 flex items-start gap-4 overflow-x-auto pb-32">
-                {lists.map((list, index) => (
+                {visible.map((list, index) => (
                   <Draggable key={list.id} draggableId={`column-${list.id}`} index={index}
-                    isDragDisabled={readOnly || savingLists}>
+                    isDragDisabled={readOnly || filtering || savingLists}>
                     {(drag) => (
                       <div ref={drag.innerRef} {...drag.draggableProps} className="shrink-0">
                         <Column
                           today={today}
                           list={list}
                           dragHandle={drag.dragHandleProps}
-                          readOnly={readOnly || savingLists}
+                          readOnly={readOnly || filtering || savingLists}
                           onRename={() => setDialog({ action: "rename", list })}
                           onToggleDone={() => saveColumns(() => editList(id, list.id, { isDone: !list.is_done }))}
                           onDelete={() => setDialog({ action: "delete", list })}
@@ -364,7 +375,7 @@ function BoardContent({ id }) {
                   </Draggable>
                 ))}
                 {area.placeholder}
-                {!readOnly && (
+                {!readOnly && !filtering && (
                   <button className="shrink-0 border border-dashed border-neon px-5 py-3 text-neon hover:bg-neon/10"
                     disabled={savingLists} onClick={() => setDialog({ action: "add" })}>
                     + Thêm cột
