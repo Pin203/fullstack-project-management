@@ -28,18 +28,19 @@ async function getProjectsByWorkspaces(workspaceIds) {
 // Các bảng thuộc danh sách project, kèm tiến độ:
 // total = tổng số task, done = số task trong các cột hoàn thành.
 // LEFT JOIN để bảng chưa có task nào vẫn hiện (total = 0).
-async function getBoardsWithProgress(projectIds) {
+async function getBoardsWithProgress(projectIds, userId) {
   if (projectIds.length === 0) return [];
   const [rows] = await pool.query(
-    `SELECT b.id, b.name, b.project_id,
+    `SELECT b.id, b.name, b.project_id, b.visibility,
             COUNT(t.id) AS total,
             COALESCE(SUM(l.is_done), 0) AS done
      FROM boards b
+     JOIN board_access a ON a.board_id = b.id AND a.user_id = ?
      LEFT JOIN tasks t ON t.board_id = b.id
      LEFT JOIN lists l ON l.id = t.list_id
      WHERE b.project_id IN (?)
-     GROUP BY b.id, b.name, b.project_id`,
-    [projectIds]
+     GROUP BY b.id, b.name, b.project_id, b.visibility`,
+    [userId, projectIds]
   );
   return rows;
 }

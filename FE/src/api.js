@@ -73,9 +73,17 @@ export function getHome() {
   return get("/home");
 }
 
-export function createBoard(name, projectId) {
-  return post("/boards", { id: crypto.randomUUID(), name, projectId });
+export function createBoard(name, projectId, visibility = "private") {
+  return post("/boards", { id: crypto.randomUUID(), name, projectId, visibility });
 }
+
+const boardPath = (id) => `/boards/${encodeURIComponent(id)}`;
+export const getBoardAccess = (id) => get(`${boardPath(id)}/access`);
+export const grantBoardAccess = (id, membershipId, role) =>
+  put(`${boardPath(id)}/access`, { membershipId, role });
+export const setBoardVisibility = (id, visibility) =>
+  put(`${boardPath(id)}/visibility`, { visibility });
+export const deleteBoard = (id) => del(boardPath(id));
 
 export function getBoard(id) {
   return get(`/boards/${encodeURIComponent(id)}`);

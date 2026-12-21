@@ -7,7 +7,6 @@ import WorkspaceMenu from "../components/WorkspaceMenu";
 import Sidebar from "../components/Sidebar";
 import {
   BOARD_COVERS,
-  getRecentBoards,
   saveRecentBoard,
   syncRecentBoards,
 } from "../utils/recent";
@@ -57,7 +56,7 @@ function BoardTile({ board, index, onOpen }) {
 function Workspaces() {
   const [workspaces, setWorkspaces] = useState(null);
   const [error, setError] = useState("");
-  const [recent, setRecent] = useState(getRecentBoards);
+  const [recent, setRecent] = useState([]);
   const [query, setQuery] = useState("");
 
   // Modal state: { type: "workspace" } | { type: "board", projectId: string, wsName: string } | null
@@ -96,7 +95,7 @@ function Workspaces() {
   }, [workspaces]);
 
   function remember(board) {
-    setRecent(saveRecentBoard(board));
+    saveRecentBoard(board);
   }
 
   async function refreshHome() {
@@ -362,10 +361,20 @@ function Workspaces() {
         placeholder="Ví dụ: Sprint Tuần 1"
         onClose={() => setModal(null)}
         onSubmit={async (name) => {
-          await createBoard(name, modal.projectId);
+          await createBoard(name, modal.projectId, modal.visibility);
           await refreshHome();
         }}
-      />
+      >
+        <label className="mt-4 block text-sm text-dim">
+          Quyền truy cập
+          <select className="mt-2 w-full border border-line bg-void p-2 text-ink"
+            value={modal?.visibility ?? "private"}
+            onChange={(e) => setModal({ ...modal, visibility: e.target.value })}>
+            <option value="private">Riêng tư · Bạn, Owner và người được mời</option>
+            <option value="workspace">Toàn bộ Workspace</option>
+          </select>
+        </label>
+      </PromptModal>
       <ConfirmModal
         open={Boolean(deleting)}
         title="Xóa workspace"

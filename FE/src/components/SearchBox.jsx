@@ -1,34 +1,29 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getHome } from "../api";
-import { BOARD_COVERS, getRecentBoards, saveRecentBoard } from "../utils/recent";
+import { BOARD_COVERS, syncRecentBoards, saveRecentBoard } from "../utils/recent";
 import { normalize } from "../utils/search";
 import { SearchIcon } from "./Icons";
 
-const CACHE_TTL_MS = 30_000;
 
 function SearchBox() {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const [boards, setBoards] = useState(null); // null = chưa tải xong
   const [active, setActive] = useState(0);
-  const [recent, setRecent] = useState(getRecentBoards);
+  const [recent, setRecent] = useState([]);
   const boxRef = useRef(null);
   const inputRef = useRef(null);
-  const lastFetchedRef = useRef(0);
   const navigate = useNavigate();
 
-  // Tải danh sách bảng khi mở dropdown (có cache 30s để tránh spam API khi bấm qua lại)
   useEffect(() => {
     if (!open) return;
-    const now = Date.now();
-    if (boards !== null && now - lastFetchedRef.current < CACHE_TTL_MS) return;
 
     let alive = true;
     getHome()
       .then((workspaces) => {
         if (!alive) return;
-        lastFetchedRef.current = Date.now();
+        setRecent(syncRecentBoards(workspaces));
         setBoards(
           workspaces.flatMap((w) =>
             (w.projects ?? []).flatMap((p) =>
@@ -42,10 +37,12 @@ function SearchBox() {
     return () => {
       alive = false;
     };
-  }, [open, boards]);
+  }, [open]);
 
   function openDropdown() {
-    setRecent(getRecentBoards());
+    if (open) return;
+    setBoards(null);
+    setRecent([]);
     setOpen(true);
   }
 
@@ -78,7 +75,7 @@ function SearchBox() {
     : recent;
 
   function pick(board) {
-    setRecent(saveRecentBoard(board));
+    saveRecentBoard(board);
     setOpen(false);
     setText("");
     navigate(`/boards/${board.id}`);

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { CloseIcon } from "./Icons";
 
 function PromptModalInner({
+  children,
   title,
   description,
   label,
@@ -83,6 +84,7 @@ function PromptModalInner({
             />
           </div>
 
+          {children}
           {error && <p className="mt-3 font-mono text-xs text-magenta">{error}</p>}
 
           <div className="mt-6 flex items-center justify-end gap-3">

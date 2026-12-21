@@ -1,3 +1,4 @@
+import BoardAccess from "../components/BoardAccess";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { DragDropContext, Draggable, Droppable } from "@hello-pangea/dnd";
@@ -264,6 +265,12 @@ function BoardContent({ id }) {
             <h1 className="text-2xl font-semibold text-ink">
               {board?.name ?? (loading ? "Đang tải bảng..." : "Bảng công việc")}
             </h1>
+            {board && (
+              <BoardAccess board={board} onRefresh={(updated, people) => {
+                setBoard(updated);
+                setMembers(people);
+              }} />
+            )}
             {board && readOnly && (
               <span className="border border-amber/40 bg-amber/10 px-2.5 py-0.5 font-mono text-xs text-amber">
                 Chỉ xem
