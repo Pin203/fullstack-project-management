@@ -9,4 +9,5 @@ router.post("/", auth, requireRole("member", find.board("body", "boardId")), tas
 router.put("/", auth, requireRole("member", find.task("body", "id")), taskController.updateTask);
 router.put("/reorder", auth, requireRole("member", find.taskItems), taskController.reorderTasks);
 router.delete("/:id", auth, requireRole("member", find.task("params", "id")), taskController.deleteTask);
+router.use("/:taskId/checklist", auth, require("./checklist"));
 module.exports = router;
