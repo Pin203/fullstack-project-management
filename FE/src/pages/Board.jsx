@@ -1,5 +1,5 @@
 import BoardAccess from "../components/BoardAccess";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { DragDropContext, Draggable, Droppable } from "@hello-pangea/dnd";
 import {
@@ -11,7 +11,6 @@ import {
   reorderTasks,
   updateTask,
 } from "../api";
-import { useRef } from "react";
 import Column from "../components/Column";
 import { ConfirmModal, PromptModal } from "../components/DialogModal";
 import { ArrowLeftIcon } from "../components/Icons";
@@ -430,13 +429,13 @@ function BoardContent({ id }) {
         <TaskModal
           key={openCard.id}
           card={openCard}
-          revision={revision}
           columns={lists.map((l) => l.id)}
           columnMeta={Object.fromEntries(lists.map((l) => [l.id, l.meta]))}
           members={members}
           readOnly={readOnly}
           onClose={() => setOpenId(null)}
           onEdit={editCard}
+          revision={revision}
           onMove={moveTo}
           onAssign={assignCard}
           onRemove={(card) => setConfirmCard(card)}
