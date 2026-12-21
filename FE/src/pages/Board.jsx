@@ -401,12 +401,12 @@ function BoardContent({ id }) {
           card={openCard}
           today={today}
           done={lists.find((list) => list.id === openCard.list_id)?.is_done}
-          onDeadline={async (dueDate) => {
+          onDeadline={async (dates) => {
             const taskId = openCard.id;
-            await updateTask(taskId, { dueDate });
+            await updateTask(taskId, dates);
             setLists((prev) => prev.map((list) => ({
               ...list,
-              cards: list.cards.map((c) => c.id === taskId ? { ...c, dueDate } : c),
+              cards: list.cards.map((c) => c.id === taskId ? { ...c, ...dates } : c),
             })));
           }}
           columns={lists.map((l) => l.id)}

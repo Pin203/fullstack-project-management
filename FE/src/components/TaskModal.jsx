@@ -5,15 +5,21 @@ import CommentList from "./CommentList";
 import { CloseIcon, TrashIcon } from "./Icons";
 
 function DeadlineEditor({ card, today, done, readOnly, onDeadline }) {
+  const [start, setStart] = useState(card.startDate ?? "");
   const [value, setValue] = useState(card.dueDate ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
-  async function save(date) {
+  async function save(date, from = start) {
+    if (from && date && from > date) {
+      setError("Ngày bắt đầu phải trước hoặc trùng hạn hoàn thành");
+      return;
+    }
     setSaving(true);
     setError("");
     try {
-      await onDeadline(date);
+      await onDeadline({ startDate: from || null, dueDate: date || null });
+      setStart(from);
       setValue(date ?? "");
     } catch (err) {
       setError(err.message);
@@ -22,13 +28,21 @@ function DeadlineEditor({ card, today, done, readOnly, onDeadline }) {
     }
   }
 
-  if (readOnly && !card.dueDate) return null;
+  if (readOnly && !card.dueDate && !card.startDate) return null;
   return (
     <div>
+      <label className="mb-3 block font-mono text-xs uppercase text-dim">
+        Ngày bắt đầu
+        {readOnly ? <span className="block">{start ? start.split("-").reverse().join("/") : "Chưa đặt"}</span> : (
+          <input type="date" min="1000-01-01" max={value || "9999-12-31"} value={start}
+            disabled={saving} onChange={(e) => setStart(e.target.value)}
+            className="mt-1.5 block w-full min-w-0 border border-line bg-void p-2 text-ink [color-scheme:dark]" />
+        )}
+      </label>
       <label className="block font-mono text-xs uppercase text-dim">
         Hạn hoàn thành
         {!readOnly && (
-          <input type="date" min="1000-01-01" max="9999-12-31" value={value}
+          <input type="date" min={start || "1000-01-01"} max="9999-12-31" value={value}
             disabled={saving} onChange={(e) => setValue(e.target.value)}
             className="mt-1.5 block w-full min-w-0 border border-line bg-void p-2 text-ink [color-scheme:dark]" />
         )}
@@ -36,12 +50,12 @@ function DeadlineEditor({ card, today, done, readOnly, onDeadline }) {
       <Deadline date={card.dueDate} done={done} today={today} />
       {!readOnly && (
         <div className="mt-2 flex gap-4 text-xs">
-          <button type="button" disabled={saving || !value || value === card.dueDate}
+          <button type="button" disabled={saving || (value === (card.dueDate ?? "") && start === (card.startDate ?? ""))}
             onClick={() => save(value)} className="text-neon disabled:opacity-50">
-            {saving ? "Đang lưu…" : "Lưu hạn"}
+            {saving ? "Đang lưu…" : "Lưu ngày"}
           </button>
           {card.dueDate && (
-            <button type="button" disabled={saving} onClick={() => save(null)} className="text-dim">
+            <button type="button" disabled={saving} onClick={() => save(null, card.startDate ?? "")} className="text-dim">
               Gỡ hạn
             </button>
           )}

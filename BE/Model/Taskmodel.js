@@ -6,7 +6,8 @@ const { logActivity } = require("./Activitymodel");
 async function getTasksByBoard(boardId) {
   const [rows] = await pool.query(
     `SELECT t.id, t.title, t.status, t.board_id, t.assignee_id, t.created_at,
-            t.position, t.description, t.list_id, DATE_FORMAT(t.due_date, '%Y-%m-%d') AS dueDate,
+            t.position, t.description, t.list_id,
+            DATE_FORMAT(t.start_date, '%Y-%m-%d') AS startDate, DATE_FORMAT(t.due_date, '%Y-%m-%d') AS dueDate,
             u.name AS assignee_name
      FROM tasks t
      LEFT JOIN users u ON u.id = t.assignee_id
@@ -43,7 +44,7 @@ async function createTask(id, title, boardId, assigneeId, status, position, list
 
 // Chỉ sửa trường nào được gửi lên
 async function updateTask(id, fields, userId) {
-  const columns = { title: "title", description: "description", assigneeId: "assignee_id", dueDate: "due_date" };
+  const columns = { title: "title", description: "description", assigneeId: "assignee_id", dueDate: "due_date", startDate: "start_date" };
   const sets = [];
   const values = [];
   for (const [key, col] of Object.entries(columns)) {
@@ -60,10 +61,20 @@ async function updateTask(id, fields, userId) {
     oldTitle = rows[0]?.title ?? null;
   }
 
+  // So sánh ngay trong UPDATE để hai lần sửa riêng lẻ không tạo khoảng ngày sai.
+  let guard = "";
+  const params = [...values, id];
+  if (fields.startDate && fields.dueDate === undefined) {
+    guard = " AND (due_date IS NULL OR due_date >= ?)";
+    params.push(fields.startDate);
+  } else if (fields.dueDate && fields.startDate === undefined) {
+    guard = " AND (start_date IS NULL OR start_date <= ?)";
+    params.push(fields.dueDate);
+  }
   const [result] = await pool.query(
-    `UPDATE tasks SET ${sets.join(", ")} WHERE id = ?`,
-    [...values, id]
+    `UPDATE tasks SET ${sets.join(", ")} WHERE id = ?${guard}`, params
   );
+  if (guard && !result.affectedRows) return -1;
   if (result.affectedRows && oldTitle !== null && oldTitle !== fields.title) {
     await logActivity(pool, id, userId, "renamed", oldTitle, fields.title);
   }
