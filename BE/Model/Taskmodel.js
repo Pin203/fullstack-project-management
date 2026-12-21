@@ -5,7 +5,7 @@ const { logActivity } = require("./Activitymodel");
 
 async function getTasksByBoard(boardId) {
   const [rows] = await pool.query(
-    `SELECT t.id, t.title, t.status, t.board_id, t.assignee_id, t.created_at,
+    `SELECT t.id, t.labels, t.title, t.status, t.board_id, t.assignee_id, t.created_at,
             t.position, t.description, t.list_id,
             DATE_FORMAT(t.start_date, '%Y-%m-%d') AS startDate, DATE_FORMAT(t.due_date, '%Y-%m-%d') AS dueDate,
             u.name AS assignee_name
@@ -15,7 +15,7 @@ async function getTasksByBoard(boardId) {
      ORDER BY t.position`,
     [boardId]
   );
-  return rows;
+  return rows.map((row) => ({ ...row, labels: row.labels ? row.labels.split(",") : [] }));
 }
 
 // listId quyết định cột. Client cũ vẫn có thể gửi mã của bốn cột ban đầu.
@@ -44,7 +44,7 @@ async function createTask(id, title, boardId, assigneeId, status, position, list
 
 // Chỉ sửa trường nào được gửi lên
 async function updateTask(id, fields, userId) {
-  const columns = { title: "title", description: "description", assigneeId: "assignee_id", dueDate: "due_date", startDate: "start_date" };
+  const columns = { labels: "labels", title: "title", description: "description", assigneeId: "assignee_id", dueDate: "due_date", startDate: "start_date" };
   const sets = [];
   const values = [];
   for (const [key, col] of Object.entries(columns)) {
