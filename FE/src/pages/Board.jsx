@@ -10,6 +10,7 @@ import {
   reorderTasks,
   updateTask,
 } from "../api";
+import { vietnamToday } from "../utils/deadline";
 import Column from "../components/Column";
 import { ConfirmModal, PromptModal } from "../components/DialogModal";
 import { ArrowLeftIcon } from "../components/Icons";
@@ -38,6 +39,17 @@ function groupTasks(columns, tasks) {
 }
 
 function BoardContent({ id }) {
+  const [today, setToday] = useState(vietnamToday);
+  useEffect(() => {
+    const refresh = () => setToday(vietnamToday());
+    const timer = setInterval(refresh, 60000);
+    window.addEventListener("focus", refresh);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+    };
+  }, []);
+
   const [board, setBoard] = useState(null);
   const [lists, setLists] = useState([]);
   const [dialog, setDialog] = useState(null);
@@ -335,6 +347,7 @@ function BoardContent({ id }) {
                     {(drag) => (
                       <div ref={drag.innerRef} {...drag.draggableProps} className="shrink-0">
                         <Column
+                          today={today}
                           list={list}
                           dragHandle={drag.dragHandleProps}
                           readOnly={readOnly || savingLists}
@@ -386,6 +399,16 @@ function BoardContent({ id }) {
         <TaskModal
           key={openCard.id}
           card={openCard}
+          today={today}
+          done={lists.find((list) => list.id === openCard.list_id)?.is_done}
+          onDeadline={async (dueDate) => {
+            const taskId = openCard.id;
+            await updateTask(taskId, { dueDate });
+            setLists((prev) => prev.map((list) => ({
+              ...list,
+              cards: list.cards.map((c) => c.id === taskId ? { ...c, dueDate } : c),
+            })));
+          }}
           columns={lists.map((l) => l.id)}
           columnMeta={Object.fromEntries(lists.map((l) => [l.id, l.meta]))}
           members={members}

@@ -5,7 +5,9 @@ const { logActivity } = require("./Activitymodel");
 
 async function getTasksByBoard(boardId) {
   const [rows] = await pool.query(
-    `SELECT t.*, u.name AS assignee_name
+    `SELECT t.id, t.title, t.status, t.board_id, t.assignee_id, t.created_at,
+            t.position, t.description, t.list_id, DATE_FORMAT(t.due_date, '%Y-%m-%d') AS dueDate,
+            u.name AS assignee_name
      FROM tasks t
      LEFT JOIN users u ON u.id = t.assignee_id
      WHERE t.board_id = ?
@@ -41,7 +43,7 @@ async function createTask(id, title, boardId, assigneeId, status, position, list
 
 // Chỉ sửa trường nào được gửi lên
 async function updateTask(id, fields, userId) {
-  const columns = { title: "title", description: "description", assigneeId: "assignee_id" };
+  const columns = { title: "title", description: "description", assigneeId: "assignee_id", dueDate: "due_date" };
   const sets = [];
   const values = [];
   for (const [key, col] of Object.entries(columns)) {

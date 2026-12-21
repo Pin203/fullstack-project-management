@@ -1,9 +1,61 @@
+import Deadline from "./Deadline";
 import { useEffect, useState } from "react";
 import { formatDateTime } from "../utils/format";
 import CommentList from "./CommentList";
 import { CloseIcon, TrashIcon } from "./Icons";
 
+function DeadlineEditor({ card, today, done, readOnly, onDeadline }) {
+  const [value, setValue] = useState(card.dueDate ?? "");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  async function save(date) {
+    setSaving(true);
+    setError("");
+    try {
+      await onDeadline(date);
+      setValue(date ?? "");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (readOnly && !card.dueDate) return null;
+  return (
+    <div>
+      <label className="block font-mono text-xs uppercase text-dim">
+        Hạn hoàn thành
+        {!readOnly && (
+          <input type="date" min="1000-01-01" max="9999-12-31" value={value}
+            disabled={saving} onChange={(e) => setValue(e.target.value)}
+            className="mt-1.5 block w-full min-w-0 border border-line bg-void p-2 text-ink [color-scheme:dark]" />
+        )}
+      </label>
+      <Deadline date={card.dueDate} done={done} today={today} />
+      {!readOnly && (
+        <div className="mt-2 flex gap-4 text-xs">
+          <button type="button" disabled={saving || !value || value === card.dueDate}
+            onClick={() => save(value)} className="text-neon disabled:opacity-50">
+            {saving ? "Đang lưu…" : "Lưu hạn"}
+          </button>
+          {card.dueDate && (
+            <button type="button" disabled={saving} onClick={() => save(null)} className="text-dim">
+              Gỡ hạn
+            </button>
+          )}
+        </div>
+      )}
+      {error && <p role="alert" className="mt-2 text-xs text-magenta">{error}</p>}
+    </div>
+  );
+}
+
 function TaskModal({
+  today,
+  done,
+  onDeadline,
   card,
   columns,
   columnMeta,
@@ -168,6 +220,7 @@ function TaskModal({
 
           {/* Phải: sidebar */}
           <aside className="space-y-5 border-t border-line bg-panel/40 p-6 text-sm md:border-l md:border-t-0">
+            <DeadlineEditor card={card} today={today} done={done} readOnly={readOnly} onDeadline={onDeadline} />
             <div>
               <label
                 htmlFor="modal-status"

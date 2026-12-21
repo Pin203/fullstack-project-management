@@ -1,3 +1,4 @@
+const { validDueDate } = require("../utils/dueDate");
 const { serverError } = require("../utils/serverError");
 const crypto = require("crypto");
 const Taskmodel = require("../Model/Taskmodel");
@@ -62,6 +63,9 @@ async function updateTask(req, res) {
   try {
     const { id, ...fields } = req.body;
     if (!id) return res.status(400).json({ error: "Thiếu id task" });
+    if (fields.dueDate !== undefined && !validDueDate(fields.dueDate)) {
+      return res.status(400).json({ message: "Ngày hết hạn không hợp lệ" });
+    }
     if (fields.title !== undefined) {
       if (!validTitle(fields.title)) {
         return res.status(400).json({ message: "Tiêu đề thẻ không được để trống" });
