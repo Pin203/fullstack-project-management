@@ -5,12 +5,13 @@ import { DragDropContext, Draggable, Droppable } from "@hello-pangea/dnd";
 import {
   createTask, getLists, createList, editList, deleteList, reorderLists,
   deleteTask,
-  getBoard,
+  getBoard, watchBoard,
   getMembers,
   getTasks,
   reorderTasks,
   updateTask,
 } from "../api";
+import { useRef } from "react";
 import Column from "../components/Column";
 import { ConfirmModal, PromptModal } from "../components/DialogModal";
 import { ArrowLeftIcon } from "../components/Icons";
@@ -64,22 +65,57 @@ function BoardContent({ id }) {
     return { total, done, percent };
   }, [lists]);
 
+  const dragging = useRef(false);
+  const [revision, setRevision] = useState(0);
   useEffect(() => {
     let alive = true;
-
-    Promise.all([getBoard(id), getTasks(id), getMembers(id), getLists(id)])
-      .then(([b, tasks, m, columns]) => {
-        if (!alive) return;
-        setError("");
+    let generation = 0;
+    let timer;
+    function revoke() {
+      if (!alive) return;
+      alive = false;
+      setBoard(null);
+      setLists([]);
+      setMembers([]);
+      setOpenId(null);
+      setDialog(null);
+      setConfirmCard(null);
+      setLoading(false);
+      setError("Bảng không còn khả dụng hoặc bạn đã mất quyền truy cập.");
+    }
+    function schedule() {
+      clearTimeout(timer);
+      timer = setTimeout(load, 250);
+    }
+    async function load() {
+      if (!alive) return;
+      if (dragging.current) return schedule();
+      const request = ++generation;
+      try {
+        const [b, tasks, m, columns] = await Promise.all([
+          getBoard(id), getTasks(id), getMembers(id), getLists(id),
+        ]);
+        if (!alive || request !== generation) return;
+        if (dragging.current) return schedule();
+        const grouped = groupTasks(columns, tasks);
         setBoard(b);
-        setLists(groupTasks(columns, tasks));
+        setLists(grouped);
         setMembers(m);
-      })
-      .catch((e) => alive && setError(e.message))
-      .finally(() => alive && setLoading(false));
-
+        setRevision((n) => n + 1);
+      } catch (e) {
+        if (!alive || request !== generation) return;
+        if (e.status === 403 || e.status === 404) return revoke();
+        setError(e.message);
+      } finally {
+        if (alive) setLoading(false);
+      }
+    }
+    load();
+    const stop = watchBoard(id, schedule, revoke);
     return () => {
       alive = false;
+      clearTimeout(timer);
+      stop();
     };
   }, [id]);
 
@@ -331,7 +367,8 @@ function BoardContent({ id }) {
           ))}
         </div>
       ) : (
-        <DragDropContext onDragEnd={onDragEnd}>
+        <DragDropContext onDragStart={() => { dragging.current = true; }}
+          onDragEnd={(result) => { dragging.current = false; onDragEnd(result); }}>
           <Droppable droppableId="columns" direction="horizontal" type="COLUMN">
             {(area) => (
               <div ref={area.innerRef} {...area.droppableProps}
@@ -393,6 +430,7 @@ function BoardContent({ id }) {
         <TaskModal
           key={openCard.id}
           card={openCard}
+          revision={revision}
           columns={lists.map((l) => l.id)}
           columnMeta={Object.fromEntries(lists.map((l) => [l.id, l.meta]))}
           members={members}

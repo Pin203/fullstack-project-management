@@ -7,6 +7,7 @@ function TaskModal({
   card,
   columns,
   columnMeta,
+  revision,
   members,
   readOnly,
   onClose,
@@ -163,7 +164,7 @@ function TaskModal({
               </div>
             </div>
 
-            <CommentList taskId={card.id} readOnly={readOnly} refreshKey={refreshKey} />
+            <CommentList taskId={card.id} readOnly={readOnly} refreshKey={refreshKey + revision} />
           </div>
 
           {/* Phải: sidebar */}
