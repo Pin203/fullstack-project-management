@@ -1,5 +1,5 @@
 import BoardAccess from "../components/BoardAccess";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { DragDropContext, Draggable, Droppable } from "@hello-pangea/dnd";
 import {
@@ -15,6 +15,7 @@ import Column from "../components/Column";
 import { ConfirmModal, PromptModal } from "../components/DialogModal";
 import { ArrowLeftIcon } from "../components/Icons";
 import TaskModal from "../components/TaskModal";
+import { useRef } from "react";
 
 const COLORS = [
   { dot: "bg-neon", border: "border-t-neon" },
