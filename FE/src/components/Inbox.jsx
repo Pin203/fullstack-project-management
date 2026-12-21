@@ -23,11 +23,12 @@ export default function Inbox() {
   }
 
   useEffect(() => {
-    refresh();
+    const initial = setTimeout(refresh, 0);
     const timer = setInterval(refresh, 30000);
     window.addEventListener("focus", refresh);
     return () => {
       clearInterval(timer);
+      clearTimeout(initial);
       window.removeEventListener("focus", refresh);
     };
   }, []);
