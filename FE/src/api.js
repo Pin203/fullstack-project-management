@@ -161,3 +161,13 @@ export function removeMember(membershipId) {
 export function acceptInvitation(token) {
   return post("/membership/accept-invitation", { token });
 }
+
+export function checklist(id) {
+  const path = `/tasks/${encodeURIComponent(id)}/checklist`;
+  return {
+    list: () => get(path),
+    add: (title) => post(path, { title }),
+    edit: (item, fields) => put(`${path}/${item}`, fields),
+    remove: (item) => del(`${path}/${item}`),
+  };
+}

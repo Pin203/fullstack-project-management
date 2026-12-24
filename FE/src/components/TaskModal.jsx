@@ -2,6 +2,7 @@ import Deadline from "./Deadline";
 import { useEffect, useState } from "react";
 import { formatDateTime } from "../utils/format";
 import CommentList from "./CommentList";
+import Checklist from "./Checklist";
 import { CloseIcon, TrashIcon } from "./Icons";
 
 function DeadlineEditor({ card, today, done, readOnly, onDeadline }) {
@@ -229,6 +230,7 @@ function TaskModal({
               </div>
             </div>
 
+            <Checklist taskId={card.id} readOnly={readOnly} />
             <CommentList taskId={card.id} readOnly={readOnly} refreshKey={refreshKey} />
           </div>
 
