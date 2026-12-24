@@ -92,6 +92,44 @@ export function getBoard(id) {
   return get(`/boards/${encodeURIComponent(id)}`);
 }
 
+// Dùng fetch để giữ JWT trong header, không đưa vào URL.
+export function watchBoard(id, refresh, revoke) {
+  const controller = new AbortController();
+  const { signal } = controller;
+  let retry;
+  async function connect() {
+    try {
+      const response = await fetch(`${API}/boards/${encodeURIComponent(id)}/events`, {
+        signal, headers: { Authorization: `Bearer ${getToken()}` },
+      });
+      if (signal.aborted) return;
+      if ([401, 403, 404].includes(response.status)) return revoke();
+      if (!response.ok) throw new Error("Kết nối bị gián đoạn");
+      const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+      let buffer = "";
+      while (!signal.aborted) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += value;
+        const events = buffer.split("\n\n");
+        buffer = events.pop();
+        for (const event of events) {
+          if (event === "data: revoked") return revoke();
+          if (event.startsWith("data:")) refresh();
+        }
+      }
+    } catch {
+      if (signal.aborted) return;
+    }
+    if (!signal.aborted) retry = setTimeout(connect, 2500);
+  }
+  connect();
+  return () => {
+    clearTimeout(retry);
+    controller.abort();
+  };
+}
+
 const listPath = (boardId) => `/boards/${encodeURIComponent(boardId)}/lists`;
 export const getLists = (boardId) => get(listPath(boardId));
 export const createList = (boardId, name) => post(listPath(boardId), { name });

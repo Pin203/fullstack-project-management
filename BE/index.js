@@ -9,6 +9,7 @@ app.disable("x-powered-by");
 app.use(cors());
 // Cho phép đọc dữ liệu JSON gửi lên qua req.body
 app.use(express.json({ limit: "100kb" }));
+app.use(require("./Middleware/boardEvents").publishChanges);
 
 
 // Test kết nối database ngay lúc khởi động
