@@ -1,6 +1,6 @@
 import BoardAccess from "../components/BoardAccess";
 import { useEffect, useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useLocation } from "react-router-dom";
 import { DragDropContext, Draggable, Droppable } from "@hello-pangea/dnd";
 import {
   createTask, getLists, createList, editList, deleteList, reorderLists,
@@ -44,7 +44,8 @@ function BoardContent({ id }) {
   const [dialog, setDialog] = useState(null);
   const [savingLists, setSavingLists] = useState(false);
   const [members, setMembers] = useState([]);
-  const [openId, setOpenId] = useState(null);
+  const taskId = useLocation().state?.taskId;
+  const [openId, setOpenId] = useState(taskId ?? null);
   const [confirmCard, setConfirmCard] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -423,7 +424,8 @@ function BoardContent({ id }) {
 
 function Board() {
   const { id } = useParams();
-  return <BoardContent key={id} id={id} />;
+  const location = useLocation();
+  return <BoardContent key={location.key} id={id} />;
 }
 
 export default Board;

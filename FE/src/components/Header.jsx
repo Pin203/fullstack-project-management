@@ -1,3 +1,4 @@
+import Inbox from "./Inbox";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import SearchBox from "./SearchBox";
@@ -42,6 +43,11 @@ function Header() {
         {user && (
           <div className="min-w-0 max-w-xl flex-1">
             <SearchBox />
+          </div>
+        )}
+        {user && (
+          <div>
+            <Inbox />
           </div>
         )}
 
