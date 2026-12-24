@@ -11,6 +11,7 @@ const Login = lazy(() => import("@/pages/Login"));
 const Register = lazy(() => import("@/pages/Register"));
 const Workspaces = lazy(() => import("@/pages/Workspaces"));
 const Board = lazy(() => import("@/pages/Board"));
+const Profile = lazy(() => import("@/pages/Profile"));
 const Members = lazy(() => import("@/pages/Members"));
 
 function App() {
@@ -26,6 +27,7 @@ function App() {
         {/* Phần ứng dụng: ProtectedRoute chặn người chưa đăng nhập */}
         <Route element={<ProtectedRoute />}>
           <Route element={<Layout />}>
+            <Route path="/profile" element={<Profile />} />
             <Route path="/workspaces" element={<Workspaces />} />
             <Route path="/boards/:id" element={<Board />} />
             <Route path="/workspaces/:id/members" element={<Members />} />

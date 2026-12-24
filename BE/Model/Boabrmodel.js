@@ -33,7 +33,7 @@ async function creatboabr(id, name, projectId, visibility, userId) {
 }
 async function getMembersByBoard(boardId) {
   const [rows] = await pool.query(
-    `SELECT u.id, u.name, u.email, a.role
+    `SELECT u.id, u.name, u.email, a.role, u.avatar IS NOT NULL AS has_avatar
      FROM board_access a JOIN users u ON u.id = a.user_id
      WHERE a.board_id = ? AND a.role <> 'viewer'`,
     [boardId]

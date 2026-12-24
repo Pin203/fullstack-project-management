@@ -1,11 +1,10 @@
-import { useState } from "react";
+import Avatar from "./Avatar";
 import { Link, useNavigate } from "react-router-dom";
 import SearchBox from "./SearchBox";
 import { LogoutIcon } from "./Icons";
-import { clearAuth, getSavedUser } from "../utils/auth";
+import { clearAuth } from "../utils/auth";
 
-function Header() {
-  const [user] = useState(getSavedUser);
+function Header({ user }) {
   const navigate = useNavigate();
 
   function handleLogout() {
@@ -48,14 +47,13 @@ function Header() {
         {/* Bên phải: avatar, tên, nút đăng xuất */}
         {user && (
           <div className="flex shrink-0 items-center gap-3">
-            <div className="flex items-center gap-2.5 border border-line bg-panel/70 px-2.5 py-1">
-              <span className="chamfer flex h-7 w-7 items-center justify-center bg-neon/15 font-mono text-xs font-semibold text-neon">
-                {user.name?.charAt(0).toUpperCase() || "?"}
-              </span>
+            <Link to="/profile" aria-label="Hồ sơ cá nhân" title="Hồ sơ cá nhân"
+              className="flex items-center gap-2.5 rounded-full border border-line bg-panel/70 p-1 hover:border-neon md:pr-3">
+              <Avatar name={user.name} src={user.avatar} />
               <span className="hidden max-w-36 truncate font-mono text-xs text-ink md:block">
                 {user.name}
               </span>
-            </div>
+            </Link>
             <button
               type="button"
               onClick={handleLogout}

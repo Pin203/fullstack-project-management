@@ -10,6 +10,7 @@ import {
 } from "../api";
 import { ConfirmModal } from "../components/DialogModal";
 import { ArrowLeftIcon, TrashIcon } from "../components/Icons";
+import Avatar from "../components/Avatar";
 import { getSavedUser } from "../utils/auth";
 
 const ROLES = [
@@ -205,9 +206,7 @@ function Members() {
                 className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5"
               >
                 <div className="flex min-w-0 items-center gap-3">
-                  <span className="chamfer flex h-9 w-9 shrink-0 items-center justify-center bg-neon/15 font-mono text-sm font-semibold text-neon">
-                    {m.name?.charAt(0).toUpperCase() || "?"}
-                  </span>
+                  <Avatar name={m.name} className="h-9 w-9 text-sm" userId={m.has_avatar ? m.user_id : null} />
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-ink">
                       {m.name}
