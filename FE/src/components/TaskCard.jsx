@@ -1,8 +1,9 @@
+import Deadline from "./Deadline";
 import { useEffect, useRef, useState } from "react";
 import { Draggable } from "@hello-pangea/dnd";
 import { ArrowRightIcon, EditIcon, MoreIcon, TrashIcon } from "./Icons";
 
-function TaskCard({ card, index, readOnly, onOpen, onMoveNext, onRemove }) {
+function TaskCard({ today, done, card, index, readOnly, onOpen, onMoveNext, onRemove }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
 
@@ -41,6 +42,8 @@ function TaskCard({ card, index, readOnly, onOpen, onMoveNext, onRemove }) {
             <span className="block break-words font-medium leading-snug text-ink transition-colors group-hover:text-white">
               {card.title}
             </span>
+            {card.startDate && <span className="mt-2 block text-xs text-dim">Bắt đầu · {card.startDate.split("-").reverse().join("/")}</span>}
+            <Deadline date={card.dueDate} today={today} done={done} />
             {card.assignee_name && (
               <span className="mt-2 inline-flex items-center gap-1.5 border border-line bg-panel px-2 py-0.5 font-mono text-[11px] text-neon">
                 @{card.assignee_name}

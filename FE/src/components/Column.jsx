@@ -67,7 +67,7 @@ function ColumnActions({ list, onRename, onToggleDone, onDelete }) {
   );
 }
 
-function Column({ list, dragHandle, onRename, onToggleDone, onDelete, readOnly, onAddCard, onOpen, onMoveNext, onRemove }) {
+function Column({ today, list, dragHandle, onRename, onToggleDone, onDelete, readOnly, onAddCard, onOpen, onMoveNext, onRemove }) {
   const [adding, setAdding] = useState(false);
   const [text, setText] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -113,6 +113,8 @@ function Column({ list, dragHandle, onRename, onToggleDone, onDelete, readOnly, 
           >
             {list.cards.map((card, index) => (
               <TaskCard
+                done={list.is_done}
+                today={today}
                 key={card.id}
                 card={card}
                 index={index}

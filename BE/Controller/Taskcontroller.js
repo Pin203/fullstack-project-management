@@ -1,3 +1,4 @@
+const { validDueDate } = require("../utils/dueDate");
 const { serverError } = require("../utils/serverError");
 const crypto = require("crypto");
 const Taskmodel = require("../Model/Taskmodel");
@@ -62,6 +63,11 @@ async function updateTask(req, res) {
   try {
     const { id, ...fields } = req.body;
     if (!id) return res.status(400).json({ error: "Thiếu id task" });
+    if ((fields.startDate !== undefined && !validDueDate(fields.startDate)) ||
+        (fields.startDate && fields.dueDate && fields.startDate > fields.dueDate) ||
+        (fields.dueDate !== undefined && !validDueDate(fields.dueDate))) {
+      return res.status(400).json({ message: "Khoảng ngày không hợp lệ" });
+    }
     if (fields.title !== undefined) {
       if (!validTitle(fields.title)) {
         return res.status(400).json({ message: "Tiêu đề thẻ không được để trống" });
@@ -74,6 +80,7 @@ async function updateTask(req, res) {
       if (!fields.assigneeId) fields.assigneeId = null;
     }
     const affected = await Taskmodel.updateTask(id, fields, req.userId);
+    if (affected === -1) return res.status(400).json({ message: "Khoảng ngày không hợp lệ" });
     if (affected === 0) {
       return res.status(404).json({ message: "Không tìm thấy task để cập nhật" });
     }
