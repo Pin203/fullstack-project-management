@@ -1,4 +1,5 @@
 import Deadline from "./Deadline";
+import Labels from "./Labels";
 import { useEffect, useState } from "react";
 import { formatDateTime } from "../utils/format";
 import CommentList from "./CommentList";
@@ -234,6 +235,10 @@ function TaskModal({
 
           {/* Phải: sidebar */}
           <aside className="space-y-5 border-t border-line bg-panel/40 p-6 text-sm md:border-l md:border-t-0">
+            <div>
+              <h3 className="font-mono text-xs uppercase text-dim">Nhãn</h3>
+              <Labels selected={card.labels} onChange={readOnly ? null : (labels) => onEdit(card, { labels })} />
+            </div>
             <DeadlineEditor card={card} today={today} done={done} readOnly={readOnly} onDeadline={onDeadline} />
             <div>
               <label
