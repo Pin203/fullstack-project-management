@@ -7,54 +7,36 @@ export const BOARD_COVERS = [
   "bg-gradient-to-r from-emerald/25 via-emerald/10 to-transparent border-b border-emerald/25",
 ];
 
-export function getRecentBoards() {
+// Chỉ lưu mã bảng. Tên và tiến độ luôn lấy từ danh sách đã lọc quyền.
+function recentIds() {
   try {
     const raw = JSON.parse(localStorage.getItem(RECENT_KEY));
-    return Array.isArray(raw) ? raw : [];
+    return Array.isArray(raw) ? raw.map((item) => item?.id ?? item) : [];
   } catch {
     return [];
   }
 }
 
-export function saveRecentBoard(board) {
-  const item = {
-    id: board.id,
-    name: board.name,
-    done: board.done ?? 0,
-    total: board.total ?? 0,
-  };
-  const next = [item, ...getRecentBoards().filter((b) => b.id !== board.id)].slice(0, 3);
+function storeIds(ids) {
   try {
-    localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+    localStorage.setItem(RECENT_KEY, JSON.stringify(ids));
   } catch {
     // Bỏ qua nếu trình duyệt chặn storage
   }
-  return next;
 }
 
-/** Đồng bộ lại danh sách bảng gần đây với dữ liệu mới nhất từ server (loại bỏ bảng đã xóa). */
+export function saveRecentBoard(board) {
+  storeIds([board.id, ...recentIds().filter((id) => id !== board.id)].slice(0, 3));
+}
+
 export function syncRecentBoards(workspaces) {
   const allBoards = new Map();
   for (const ws of workspaces) {
     for (const p of ws.projects ?? []) {
-      for (const b of p.boards ?? []) {
-        allBoards.set(b.id, b);
-      }
+      for (const b of p.boards ?? []) allBoards.set(b.id, b);
     }
   }
-  const synced = getRecentBoards()
-    .map((item) => allBoards.get(item.id))
-    .filter(Boolean)
-    .map((b) => ({
-      id: b.id,
-      name: b.name,
-      done: b.done ?? 0,
-      total: b.total ?? 0,
-    }));
-  try {
-    localStorage.setItem(RECENT_KEY, JSON.stringify(synced));
-  } catch {
-    // Bỏ qua nếu trình duyệt chặn storage
-  }
+  const synced = recentIds().map((id) => allBoards.get(id)).filter(Boolean);
+  storeIds(synced.map((board) => board.id));
   return synced;
 }

@@ -11,7 +11,7 @@ async function getHome(req, res) {
       workspaces.map((w) => w.id)
     );
     const boards = await Homemodel.getBoardsWithProgress(
-      projects.map((p) => p.id)
+      projects.map((p) => p.id), req.userId
     );
 
     // Ghép 3 danh sách phẳng thành cây Workspace > Project > Board.
@@ -32,6 +32,7 @@ async function getHome(req, res) {
             .map((b) => ({
               id: b.id,
               name: b.name,
+              visibility: b.visibility,
               done: Number(b.done),
               total: Number(b.total),
             })),

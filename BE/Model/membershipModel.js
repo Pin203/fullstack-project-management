@@ -68,6 +68,9 @@ async function changeMembership(id, actorId, nextRole) {
     if (nextRole === null) {
       await conn.query("DELETE FROM memberships WHERE id = ?", [id]);
     } else {
+      if (nextRole === "viewer") {
+        await conn.query("UPDATE board_members SET role = 'viewer' WHERE membership_id = ?", [id]);
+      }
       await conn.query("UPDATE memberships SET role = ? WHERE id = ?", [nextRole, id]);
     }
     return "ok";

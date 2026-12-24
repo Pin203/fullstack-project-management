@@ -1,3 +1,4 @@
+const permissions = require("../Model/boardPermissions");
 const { serverError } = require("../utils/serverError");
 const Boabrmodel = require("../Model/Boabrmodel");
 
@@ -11,7 +12,7 @@ async function getBoabr(req, res) {
         
         // Gọi xuống Model, đưa boardId vào, nhờ Model đi hỏi database
        
-        const board = await Boabrmodel.getboardIdbuyProject(projectId);
+        const board = await Boabrmodel.getboardIdbuyProject(projectId, req.userId);
         // Trả kết quả (mảng các task) về cho trình duyệt, dạng JSON
         // -> đi ngược lên Router -> lên trình duyệt, hiện lên màn hình
         res.json(board)
@@ -22,28 +23,16 @@ async function getBoabr(req, res) {
 async function createBoabr(req, res) {
     try {
         // lấy giá trị 
-        const { id, name,projectId} = req.body;
-        // gửi xuống model 
-        await Boabrmodel.creatboabr(id, name, projectId);
-
-        res.status(201).json({ message: "Tạo task thành công" });
-    } catch (err) {
-        return serverError(res, err);
-    }
-
-}
-async function updateboabr(req, res) {
-    try {
-        // lấy giá trị 
-        const { name,id} = req.body;
-        // gửi xuống model 
-      
-       const affected =  await Boabrmodel.updateboabr(name,id);
-       
-        if (affected === 0) {
-            return res.status(404).json({ message: "Không tìm thấy boabr để cập nhật" });
+        const { id, name, projectId, visibility = "private" } = req.body;
+        if (!["workspace", "private"].includes(visibility) || typeof id !== "string" || !id ||
+            typeof name !== "string" || !name.trim()) {
+          return res.status(400).json({ message: "Thông tin bảng không hợp lệ" });
         }
-        res.status(200).json({ message: "update thành công" });
+        // gửi xuống model 
+        const created = await Boabrmodel.creatboabr(id, name.trim(), projectId, visibility, req.userId);
+        if (!created) return res.status(403).json({ message: "Không có quyền tạo bảng" });
+
+        res.status(201).json({ message: "Tạo bảng thành công" });
     } catch (err) {
         return serverError(res, err);
     }
@@ -58,20 +47,6 @@ async function getBoardById(req, res) {
     return serverError(res, err);
   }
 }
-async function deleteboabr(req, res) {
-  try {
-    const {id} = req.params;
-   
-    const affected = await Boabrmodel.deleteboabr(id);
-     
-    if (affected === 0) {
-      return res.status(404).json({ message: "Không tìm thấy boabr để xóa" });
-    }
-    res.status(200).json({ message: "xóa thành công" });
-  } catch (err) {
-    return serverError(res, err);
-  }
-}
 async function getMembers(req, res) {
   try {
     res.json(await Boabrmodel.getMembersByBoard(req.params.id));
@@ -79,4 +54,32 @@ async function getMembers(req, res) {
     return serverError(res, err);
   }
 }
-module.exports = {getBoabr,createBoabr,updateboabr,deleteboabr,getBoardById,getMembers};
+
+async function getAccess(req, res) {
+  try {
+    res.json(await permissions.candidates(req.boardId, req.workspaceId, req.userId));
+  } catch (err) {
+    return serverError(res, err);
+  }
+}
+
+function manage(type) {
+  return async (req, res) => {
+    const { membershipId, role, visibility, name } = req.body ?? {};
+    if ((type === "visibility" && !["private", "workspace"].includes(visibility)) ||
+        (type === "rename" && (typeof name !== "string" || !name.trim())) ||
+        (type === "grant" && (typeof membershipId !== "string" || !membershipId ||
+          ![null, "viewer", "member", "admin"].includes(role)))) {
+      return res.status(400).json({ message: "Thông tin bảng không hợp lệ" });
+    }
+    try {
+      const ok = await permissions.manage(req, { type, membershipId, role, visibility, name });
+      if (!ok) return res.status(403).json({ message: "Không thể thay đổi bảng với quyền hiện tại" });
+      res.json({ success: true });
+    } catch (err) {
+      return serverError(res, err);
+    }
+  };
+}
+
+module.exports = { getBoabr, createBoabr, getBoardById, getMembers, getAccess, manage };

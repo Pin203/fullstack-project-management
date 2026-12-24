@@ -1,16 +1,11 @@
 const pool = require("../config/db");
 
-// Mỗi hàm trả về id workspace chứa dữ liệu đó (hoặc undefined nếu không tồn tại).
-// Chuỗi liên kết: task -> board -> project -> workspace
-
-async function workspaceOfBoard(boardId) {
-  const [rows] = await pool.query(
-    `SELECT p.workspace_id FROM boards b
-     JOIN projects p ON p.id = b.project_id
-     WHERE b.id = ?`,
-    [boardId]
+async function boardAccess(userId, boardId, db = pool) {
+  if (typeof boardId !== "string" || typeof userId !== "string") return null;
+  const [rows] = await db.query(
+    "SELECT * FROM board_access WHERE board_id = ? AND user_id = ?", [boardId, userId]
   );
-  return rows[0]?.workspace_id;
+  return rows[0];
 }
 
 async function workspaceOfProject(projectId) {
@@ -21,46 +16,21 @@ async function workspaceOfProject(projectId) {
   return rows[0]?.workspace_id;
 }
 
-async function workspaceOfTask(taskId) {
-  const [rows] = await pool.query(
-    `SELECT p.workspace_id FROM tasks t
-     JOIN boards b ON b.id = t.board_id
-     JOIN projects p ON p.id = b.project_id
-     WHERE t.id = ?`,
-    [taskId]
-  );
-  return rows[0]?.workspace_id;
+async function boardOfTask(id) {
+  const [rows] = await pool.query("SELECT board_id FROM tasks WHERE id = ?", [id]);
+  return rows[0]?.board_id;
 }
 
-// Nhiều thẻ cùng lúc (kéo thả gửi cả danh sách), trả về board_id & workspace_id
-async function tasksScopeInfo(taskIds) {
-  if (taskIds.length === 0) return [];
+async function boardOfComment(id) {
   const [rows] = await pool.query(
-    `SELECT t.id, t.board_id, p.workspace_id FROM tasks t
-     JOIN boards b ON b.id = t.board_id
-     JOIN projects p ON p.id = b.project_id
-     WHERE t.id IN (?)`,
-    [taskIds]
+    "SELECT t.board_id FROM comments c JOIN tasks t ON t.id = c.task_id WHERE c.id = ?", [id]
   );
+  return rows[0]?.board_id;
+}
+
+async function tasksScopeInfo(ids) {
+  const [rows] = await pool.query("SELECT id, board_id FROM tasks WHERE id IN (?)", [ids]);
   return rows;
 }
 
-async function workspaceOfComment(commentId) {
-  const [rows] = await pool.query(
-    `SELECT p.workspace_id FROM comments c
-     JOIN tasks t ON t.id = c.task_id
-     JOIN boards b ON b.id = t.board_id
-     JOIN projects p ON p.id = b.project_id
-     WHERE c.id = ?`,
-    [commentId]
-  );
-  return rows[0]?.workspace_id;
-}
-
-module.exports = {
-  workspaceOfBoard,
-  workspaceOfProject,
-  workspaceOfTask,
-  tasksScopeInfo,
-  workspaceOfComment,
-};
+module.exports = { boardAccess, workspaceOfProject, boardOfTask, boardOfComment, tasksScopeInfo };

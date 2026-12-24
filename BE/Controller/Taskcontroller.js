@@ -1,17 +1,17 @@
 const { serverError } = require("../utils/serverError");
 const crypto = require("crypto");
 const Taskmodel = require("../Model/Taskmodel");
-const Membershipmodel = require("../Model/membershipModel");
+const Access = require("../Model/accessModel");
 
 function validTitle(title) {
   return typeof title === "string" && title.trim().length > 0;
 }
 
-async function checkAssignee(assigneeId, workspaceId) {
+async function checkAssignee(assigneeId, boardId) {
   if (!assigneeId) return null;
-  const member = await Membershipmodel.findMembership(assigneeId, workspaceId);
+  const member = await Access.boardAccess(assigneeId, boardId);
   if (!member || member.role === "viewer") {
-    return "Người được giao phải là thành viên có quyền chỉnh sửa trong workspace";
+    return "Người được giao phải là thành viên có quyền chỉnh sửa trong bảng";
   }
   return null;
 }
@@ -41,7 +41,7 @@ async function createTask(req, res) {
     if (!validTitle(title)) {
       return res.status(400).json({ message: "Tiêu đề thẻ không được để trống" });
     }
-    const errMsg = await checkAssignee(assigneeId, req.workspaceId);
+    const errMsg = await checkAssignee(assigneeId, req.boardId);
     if (errMsg) return res.status(400).json({ message: errMsg });
     const taskId = id || crypto.randomUUID();
     // gửi xuống model 
@@ -69,7 +69,7 @@ async function updateTask(req, res) {
       fields.title = fields.title.trim();
     }
     if (fields.assigneeId !== undefined) {
-      const errMsg = await checkAssignee(fields.assigneeId, req.workspaceId);
+      const errMsg = await checkAssignee(fields.assigneeId, req.boardId);
       if (errMsg) return res.status(400).json({ message: errMsg });
       if (!fields.assigneeId) fields.assigneeId = null;
     }
