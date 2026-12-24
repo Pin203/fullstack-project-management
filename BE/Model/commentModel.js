@@ -2,7 +2,7 @@ const pool = require("../config/db");
 
 async function getCommentsByTask(taskId) {
   const [rows] = await pool.query(
-    `SELECT c.*, u.name AS user_name
+    `SELECT c.*, u.name AS user_name, u.avatar IS NOT NULL AS has_avatar
      FROM comments c
      LEFT JOIN users u ON u.id = c.user_id
      WHERE c.task_id = ?

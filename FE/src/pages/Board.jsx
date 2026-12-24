@@ -15,6 +15,7 @@ import { vietnamToday } from "../utils/deadline";
 import Column from "../components/Column";
 import { ConfirmModal, PromptModal } from "../components/DialogModal";
 import { ArrowLeftIcon } from "../components/Icons";
+import Avatar from "../components/Avatar";
 import TaskModal from "../components/TaskModal";
 
 const COLORS = [
@@ -312,13 +313,7 @@ function BoardContent({ id }) {
             <span className="font-mono text-xs text-dim">Thành viên:</span>
             <div className="flex -space-x-1.5">
               {members.slice(0, 5).map((m) => (
-                <span
-                  key={m.id}
-                  title={m.name}
-                  className="chamfer flex h-7 w-7 items-center justify-center border border-void bg-elevated font-mono text-xs font-semibold text-neon"
-                >
-                  {m.name?.charAt(0).toUpperCase() || "?"}
-                </span>
+                <Avatar name={m.name} key={m.id} userId={m.has_avatar ? m.id : null} />
               ))}
               {members.length > 5 && (
                 <span className="flex h-7 items-center justify-center border border-line bg-panel px-2 font-mono text-[11px] text-dim">

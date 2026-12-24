@@ -171,3 +171,7 @@ export function checklist(id) {
     remove: (item) => del(`${path}/${item}`),
   };
 }
+
+export const getProfile = () => get("/users/me");
+export const saveProfile = (fields) => put("/users/me", fields);
+export const getAvatar = (id) => get(`/users/${encodeURIComponent(id)}/avatar`);

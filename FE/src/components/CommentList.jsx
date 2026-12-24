@@ -1,3 +1,4 @@
+import Avatar from "./Avatar";
 import { useEffect, useMemo, useState } from "react";
 import { createComment, deleteComment, getActivities, getComments } from "../api";
 import { formatDateTime } from "../utils/format";
@@ -91,7 +92,8 @@ function CommentList({ taskId, readOnly = false, refreshKey = 0 }) {
               >
                 <span className="absolute -left-[25px] top-3 h-2 w-2 rounded-full bg-neon shadow-glow-sm" />
                 <div className="flex items-center justify-between border-b border-line bg-panel px-4 py-2 text-sm">
-                  <span>
+                  <span className="flex min-w-0 flex-wrap items-center gap-2">
+                    <Avatar name={item.user_name} userId={item.has_avatar ? item.user_id : null} />
                     <strong className="text-ink">{item.user_name ?? "Ẩn danh"}</strong>
                     <span className="ml-2 font-mono text-xs text-dim">
                       {formatDateTime(item.created_at)}

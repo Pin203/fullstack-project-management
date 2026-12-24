@@ -13,7 +13,7 @@ async function addMember(id, userId, workspaceId, role) {
 // Bảng memberships chỉ giữ mã user_id, muốn hiện tên và email phải nối (JOIN) sang bảng users.
 async function getMembersByWorkspace(workspaceId) {
   const [rows] = await pool.query(
-    `SELECT m.id, m.role, (w.owner_id = m.user_id) AS is_owner, u.id AS user_id, u.name, u.email
+    `SELECT m.id, m.role, (w.owner_id = m.user_id) AS is_owner, u.id AS user_id, u.name, u.email, u.avatar IS NOT NULL AS has_avatar
      FROM memberships m
      JOIN workspaces w ON w.id = m.workspace_id
      JOIN users u ON u.id = m.user_id
