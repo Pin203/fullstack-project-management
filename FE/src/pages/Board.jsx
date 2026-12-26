@@ -126,13 +126,18 @@ function BoardContent({ id }) {
       prev.map((l) => (l.id === listId ? { ...l, cards: [...l.cards, card] } : l))
     );
     try {
-      await createTask({
+      const created = await createTask({
         id: card.id,
         title: card.title,
         boardId: id,
         listId: card.list_id,
         position: card.position,
       });
+      setLists((prev) => prev.map((column) => ({
+        ...column,
+        cards: column.cards.map((item) => item.id === created.id
+          ? { ...item, created_at: created.created_at } : item),
+      })));
     } catch (e) {
       setLists(snapshot);
       setError(e.message);
