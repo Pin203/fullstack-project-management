@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { createBoard, createWorkspace, getHome, deleteWorkspace } from "../api";
 import { ConfirmModal, PromptModal } from "../components/DialogModal";
@@ -76,23 +76,6 @@ function Workspaces() {
       alive = false;
     };
   }, []);
-
-  const stats = useMemo(() => {
-    if (!workspaces) return { wsCount: 0, boardCount: 0, done: 0, total: 0 };
-    let boardCount = 0;
-    let done = 0;
-    let total = 0;
-    for (const ws of workspaces) {
-      for (const p of ws.projects ?? []) {
-        for (const b of p.boards ?? []) {
-          boardCount += 1;
-          done += b.done ?? 0;
-          total += b.total ?? 0;
-        }
-      }
-    }
-    return { wsCount: workspaces.length, boardCount, done, total };
-  }, [workspaces]);
 
   function remember(board) {
     saveRecentBoard(board);
@@ -202,25 +185,6 @@ function Workspaces() {
                 <PlusIcon className="h-3.5 w-3.5" />
                 <span>Workspace</span>
               </button>
-            </div>
-          </div>
-
-          {/* Thống kê tổng quan */}
-          <div className="grid grid-cols-3 gap-3 sm:gap-4">
-            <div className="border border-line bg-panel/70 p-3.5">
-              <p className="font-mono text-[11px] uppercase text-dim">Workspaces</p>
-              <p className="mt-1 font-mono text-xl font-bold text-ink">{stats.wsCount}</p>
-            </div>
-            <div className="border border-line bg-panel/70 p-3.5">
-              <p className="font-mono text-[11px] uppercase text-dim">Tổng số bảng</p>
-              <p className="mt-1 font-mono text-xl font-bold text-neon">{stats.boardCount}</p>
-            </div>
-            <div className="border border-line bg-panel/70 p-3.5">
-              <p className="font-mono text-[11px] uppercase text-dim">Thẻ hoàn thành</p>
-              <p className="mt-1 font-mono text-xl font-bold text-emerald">
-                {stats.done}
-                <span className="text-sm font-normal text-dim">/{stats.total}</span>
-              </p>
             </div>
           </div>
 
