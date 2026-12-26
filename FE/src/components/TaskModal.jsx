@@ -1,6 +1,7 @@
 import Deadline from "./Deadline";
 import { useEffect, useState } from "react";
 import { formatDateTime } from "../utils/format";
+import Labels from "./Labels";
 import CommentList from "./CommentList";
 import Checklist from "./Checklist";
 import { CloseIcon, TrashIcon } from "./Icons";
@@ -74,6 +75,7 @@ function TaskModal({
   card,
   columns,
   columnMeta,
+  revision,
   members,
   readOnly,
   onClose,
@@ -85,7 +87,8 @@ function TaskModal({
   const [title, setTitle] = useState(card.title);
   const [desc, setDesc] = useState(card.description ?? "");
   const [editingDesc, setEditingDesc] = useState(false);
-  const [refreshKey, setRefreshKey] = useState(0);
+  const [localRevision, setRefreshKey] = useState(0);
+  const refreshKey = localRevision + revision;
 
   useEffect(() => {
     const onKey = (e) => e.key === "Escape" && onClose();
@@ -259,6 +262,10 @@ function TaskModal({
               </select>
             </div>
 
+            <div>
+              <h3 className="font-mono text-xs uppercase text-dim">Nhãn</h3>
+              <Labels selected={card.labels} onChange={readOnly ? null : (labels) => onEdit(card, { labels })} />
+            </div>
             <div>
               <label
                 htmlFor="modal-assignee"

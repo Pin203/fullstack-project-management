@@ -68,6 +68,14 @@ async function updateTask(req, res) {
         (fields.dueDate !== undefined && !validDueDate(fields.dueDate))) {
       return res.status(400).json({ message: "Khoảng ngày không hợp lệ" });
     }
+    if (fields.labels !== undefined) {
+      const allowed = new Set(["urgent", "bug", "feature", "review", "docs", "idea"]);
+      if (!Array.isArray(fields.labels) || fields.labels.length > allowed.size ||
+          fields.labels.some((label) => !allowed.has(label))) {
+        return res.status(400).json({ message: "Nhãn không hợp lệ" });
+      }
+      fields.labels = [...new Set(fields.labels)].join(",");
+    }
     if (fields.title !== undefined) {
       if (!validTitle(fields.title)) {
         return res.status(400).json({ message: "Tiêu đề thẻ không được để trống" });
