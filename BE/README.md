@@ -89,7 +89,7 @@ Dữ liệu đi lên từ frontend nằm ở:
 
 **Bước 2. Bật MySQL.** Mở XAMPP Control Panel, bấm **Start** ở dòng **MySQL** (không cần Start Apache).
 
-**Bước 3. Tạo database.** Vào `http://localhost/phpmyadmin`, tạo database tên **`treollo`** (chú ý 2 chữ "l"), rồi vào tab **SQL** chạy file `tao_bang_va_du_lieu.sql` để tạo 7 bảng và dữ liệu mẫu.
+**Bước 3.** Trong phpMyAdmin, tạo và chọn database trống `treollo`, vào tab **Nhập** và chọn `BE/sql/init.sql`. Bỏ qua bước này nếu đã có database.
 
 **Bước 4. Cài thư viện.** Mở terminal tại thư mục `BE`:
 ```
