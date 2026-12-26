@@ -38,7 +38,10 @@ async function createTask(id, title, boardId, assigneeId, status, position, list
       "INSERT INTO tasks (id, title, board_id, assignee_id, status, position, list_id) VALUES (?, ?, ?, ?, ?, ?, ?)",
       [id, title, boardId, assigneeId, legacyStatus(list), position, list.id]
     );
-    return true;
+    const [[task]] = await conn.query(
+      "SELECT id, created_at FROM tasks WHERE id = ?", [id]
+    );
+    return task;
   });
 }
 
