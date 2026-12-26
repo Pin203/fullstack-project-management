@@ -20,7 +20,6 @@ Ký hiệu trạng thái: ✅ đã làm và test được · 🔧 đang làm · 
 | jsonwebtoken | Tạo và kiểm tra token đăng nhập |
 | nodemon | Tự restart server khi sửa code (chỉ dùng lúc code) |
 
-> Project có cài `@prisma/client` và `prisma` nhưng **hiện không dùng** (đang viết SQL tay bằng mysql2). Có thể gỡ bằng `npm uninstall @prisma/client prisma`.
 
 ---
 
