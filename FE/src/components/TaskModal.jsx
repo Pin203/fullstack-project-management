@@ -74,6 +74,7 @@ function TaskModal({
   card,
   columns,
   columnMeta,
+  revision,
   members,
   readOnly,
   onClose,
@@ -85,7 +86,8 @@ function TaskModal({
   const [title, setTitle] = useState(card.title);
   const [desc, setDesc] = useState(card.description ?? "");
   const [editingDesc, setEditingDesc] = useState(false);
-  const [refreshKey, setRefreshKey] = useState(0);
+  const [localRevision, setRefreshKey] = useState(0);
+  const refreshKey = localRevision + revision;
 
   useEffect(() => {
     const onKey = (e) => e.key === "Escape" && onClose();

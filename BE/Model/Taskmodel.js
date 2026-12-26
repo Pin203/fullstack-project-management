@@ -35,8 +35,8 @@ async function createTask(id, title, boardId, assigneeId, status, position, list
     const list = destination(await getLists(boardId, conn, true), { listId, status });
     if (!list || !Number.isSafeInteger(position) || position < 0) return false;
     await conn.query(
-      "INSERT INTO tasks (id, title, board_id, assignee_id, status, position, list_id) VALUES (?, ?, ?, ?, ?, ?, ?)",
-      [id, title, boardId, assigneeId, legacyStatus(list), position, list.id]
+      "INSERT INTO tasks (id, title, board_id, assignee_id, status, position, list_id, assignment_notice, assigned_at) VALUES (?, ?, ?, ?, ?, ?, ?, IF(? IS NULL,NULL,UUID()),NOW(3))",
+      [id, title, boardId, assigneeId, legacyStatus(list), position, list.id, assigneeId]
     );
     return true;
   });
@@ -47,6 +47,12 @@ async function updateTask(id, fields, userId) {
   const columns = { title: "title", description: "description", assigneeId: "assignee_id", dueDate: "due_date", startDate: "start_date" };
   const sets = [];
   const values = [];
+  // So sánh với người cũ trước khi gán assignee_id trong cùng UPDATE.
+  if (fields.assigneeId !== undefined) {
+    sets.push("assignment_notice = IF(assignee_id <=> ?, assignment_notice, IF(? IS NULL,NULL,UUID()))");
+    sets.push("assigned_at = IF(assignee_id <=> ?, assigned_at, NOW(3))");
+    values.push(fields.assigneeId, fields.assigneeId, fields.assigneeId);
+  }
   for (const [key, col] of Object.entries(columns)) {
     if (fields[key] !== undefined) {
       sets.push(`${col} = ?`);
