@@ -1,71 +1,9 @@
-import Deadline from "./Deadline";
-import { useEffect, useState } from "react";
+import DeadlineEditor from "./DeadlineEditor";
+import { useEffect, useRef, useState } from "react";
 import { formatDateTime } from "../utils/format";
 import CommentList from "./CommentList";
 import Checklist from "./Checklist";
 import { CloseIcon, TrashIcon } from "./Icons";
-
-function DeadlineEditor({ card, today, done, readOnly, onDeadline }) {
-  const [start, setStart] = useState(card.startDate ?? "");
-  const [value, setValue] = useState(card.dueDate ?? "");
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-
-  async function save(date, from = start) {
-    if (from && date && from > date) {
-      setError("Ngày bắt đầu phải trước hoặc trùng hạn hoàn thành");
-      return;
-    }
-    setSaving(true);
-    setError("");
-    try {
-      await onDeadline({ startDate: from || null, dueDate: date || null });
-      setStart(from);
-      setValue(date ?? "");
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  if (readOnly && !card.dueDate && !card.startDate) return null;
-  return (
-    <div>
-      <label className="mb-3 block font-mono text-xs uppercase text-dim">
-        Ngày bắt đầu
-        {readOnly ? <span className="block">{start ? start.split("-").reverse().join("/") : "Chưa đặt"}</span> : (
-          <input type="date" min="1000-01-01" max={value || "9999-12-31"} value={start}
-            disabled={saving} onChange={(e) => setStart(e.target.value)}
-            className="mt-1.5 block w-full min-w-0 border border-line bg-void p-2 text-ink [color-scheme:dark]" />
-        )}
-      </label>
-      <label className="block font-mono text-xs uppercase text-dim">
-        Hạn hoàn thành
-        {!readOnly && (
-          <input type="date" min={start || "1000-01-01"} max="9999-12-31" value={value}
-            disabled={saving} onChange={(e) => setValue(e.target.value)}
-            className="mt-1.5 block w-full min-w-0 border border-line bg-void p-2 text-ink [color-scheme:dark]" />
-        )}
-      </label>
-      <Deadline date={card.dueDate} done={done} today={today} />
-      {!readOnly && (
-        <div className="mt-2 flex gap-4 text-xs">
-          <button type="button" disabled={saving || (value === (card.dueDate ?? "") && start === (card.startDate ?? ""))}
-            onClick={() => save(value)} className="text-neon disabled:opacity-50">
-            {saving ? "Đang lưu…" : "Lưu ngày"}
-          </button>
-          {card.dueDate && (
-            <button type="button" disabled={saving} onClick={() => save(null, card.startDate ?? "")} className="text-dim">
-              Gỡ hạn
-            </button>
-          )}
-        </div>
-      )}
-      {error && <p role="alert" className="mt-2 text-xs text-magenta">{error}</p>}
-    </div>
-  );
-}
 
 function TaskModal({
   today,
@@ -82,16 +20,21 @@ function TaskModal({
   onAssign,
   onRemove,
 }) {
+  const dates = useRef(null);
   const [title, setTitle] = useState(card.title);
   const [desc, setDesc] = useState(card.description ?? "");
   const [editingDesc, setEditingDesc] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
 
+  async function close() {
+    if (!dates.current || await dates.current.flush()) onClose();
+  }
+
   useEffect(() => {
-    const onKey = (e) => e.key === "Escape" && onClose();
+    const onKey = (e) => e.key === "Escape" && close();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  });
 
   const saveTitle = async () => {
     if (readOnly) return;
@@ -125,7 +68,7 @@ function TaskModal({
   return (
     <div
       className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/75 p-4 sm:p-6 backdrop-blur-sm"
-      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+      onMouseDown={(e) => e.target === e.currentTarget && close()}
     >
       <div className="my-4 w-full max-w-5xl border border-neon/35 bg-elevated text-ink shadow-glow">
         {/* Header */}
@@ -157,7 +100,7 @@ function TaskModal({
 
           <button
             type="button"
-            onClick={onClose}
+            onClick={close}
             className="p-1.5 text-dim transition-colors hover:text-neon"
             title="Đóng (Esc)"
             aria-label="Đóng"
@@ -236,7 +179,7 @@ function TaskModal({
 
           {/* Phải: sidebar */}
           <aside className="space-y-5 border-t border-line bg-panel/40 p-6 text-sm md:border-l md:border-t-0">
-            <DeadlineEditor card={card} today={today} done={done} readOnly={readOnly} onDeadline={onDeadline} />
+            <DeadlineEditor ref={dates} card={card} today={today} done={done} readOnly={readOnly} onDeadline={onDeadline} />
             <div>
               <label
                 htmlFor="modal-status"
