@@ -1,7 +1,7 @@
 import { getToken, redirectToLogin } from "./utils/auth";
 
-// Địa chỉ backend: lấy từ FE/.env (VITE_API_URL), không có thì dùng localhost:3000
-const API = (import.meta.env.VITE_API_URL || "http://localhost:3000").replace(/\/+$/, "");
+// Địa chỉ backend: lấy từ FE/.env (VITE_API_URL), không có thì dùng localhost:3000/api
+const API = (import.meta.env.VITE_API_URL || "http://localhost:3000/api").replace(/\/+$/, "");
 
 const PUBLIC_AUTH_PATHS = new Set(["/users/login", "/users/register", "/users/google"]);
 
