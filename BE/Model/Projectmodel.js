@@ -40,11 +40,19 @@ async function deleteproject(id, workspaceId) {
       await conn.rollback();
       return "last";
     }
+    const [boards] = await conn.query(
+      "SELECT id FROM boards WHERE project_id = ? LIMIT 1 FOR UPDATE", [id]
+    );
+    if (boards.length) {
+      await conn.rollback();
+      return "hasBoards";
+    }
     await conn.query("DELETE FROM projects WHERE id = ? AND workspace_id = ?", [id, workspaceId]);
     await conn.commit();
     return "deleted";
   } catch (err) {
     await conn.rollback();
+    if (err.code === "ER_ROW_IS_REFERENCED_2") return "hasBoards";
     throw err;
   } finally {
     conn.release();
