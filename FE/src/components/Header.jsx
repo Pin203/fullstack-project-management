@@ -1,4 +1,5 @@
 import Avatar from "./Avatar";
+import Inbox from "./Inbox";
 import { Link, useNavigate } from "react-router-dom";
 import SearchBox from "./SearchBox";
 import { LogoutIcon } from "./Icons";
@@ -41,6 +42,11 @@ function Header({ user }) {
         {user && (
           <div className="min-w-0 max-w-xl flex-1">
             <SearchBox />
+          </div>
+        )}
+        {user && (
+          <div>
+            <Inbox />
           </div>
         )}
 

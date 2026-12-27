@@ -14,4 +14,5 @@ const admin = requireRole("admin", find.board("params", "id"));
 router.get("/:id/access", auth, admin, BoabrController.getAccess);
 router.put("/:id/access", auth, admin, BoabrController.manage("grant"));
 router.put("/:id/visibility", auth, admin, BoabrController.manage("visibility"));
+router.get("/:id/events", auth, requireRole("viewer", find.board("params", "id")), require("../Middleware/boardEvents").subscribe);
 module.exports = router;

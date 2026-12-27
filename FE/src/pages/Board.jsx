@@ -1,22 +1,25 @@
 import BoardAccess from "../components/BoardAccess";
 import { useEffect, useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useLocation } from "react-router-dom";
 import { DragDropContext, Draggable, Droppable } from "@hello-pangea/dnd";
 import {
   createTask, getLists, createList, editList, deleteList, reorderLists,
   deleteTask,
-  getBoard,
+  getBoard, watchBoard,
   getMembers,
   getTasks,
   reorderTasks,
   updateTask,
 } from "../api";
 import { vietnamToday } from "../utils/deadline";
+import TaskFilter from "../components/TaskFilter";
+import { matchesTask } from "../utils/taskFilter";
 import Column from "../components/Column";
 import { ConfirmModal, PromptModal } from "../components/DialogModal";
 import { ArrowLeftIcon } from "../components/Icons";
 import Avatar from "../components/Avatar";
 import TaskModal from "../components/TaskModal";
+import { useRef } from "react";
 
 const COLORS = [
   { dot: "bg-neon", border: "border-t-neon" },
@@ -57,10 +60,18 @@ function BoardContent({ id }) {
   const [dialog, setDialog] = useState(null);
   const [savingLists, setSavingLists] = useState(false);
   const [members, setMembers] = useState([]);
-  const [openId, setOpenId] = useState(null);
+  const taskId = useLocation().state?.taskId;
+  const [openId, setOpenId] = useState(taskId ?? null);
   const [confirmCard, setConfirmCard] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  const [filter, setFilter] = useState({});
+  const filtering = Object.values(filter).some(Boolean);
+  const visible = filtering ? lists.map((list) => ({
+    ...list,
+    cards: list.cards.filter((card) => matchesTask(card, filter, list.is_done, today)),
+  })) : lists;
 
   const openCard = useMemo(
     () => lists.flatMap((l) => l.cards).find((c) => c.id === openId) ?? null,
@@ -77,22 +88,57 @@ function BoardContent({ id }) {
     return { total, done, percent };
   }, [lists]);
 
+  const dragging = useRef(false);
+  const [revision, setRevision] = useState(0);
   useEffect(() => {
     let alive = true;
-
-    Promise.all([getBoard(id), getTasks(id), getMembers(id), getLists(id)])
-      .then(([b, tasks, m, columns]) => {
-        if (!alive) return;
-        setError("");
+    let generation = 0;
+    let timer;
+    function revoke() {
+      if (!alive) return;
+      alive = false;
+      setBoard(null);
+      setLists([]);
+      setMembers([]);
+      setOpenId(null);
+      setDialog(null);
+      setConfirmCard(null);
+      setLoading(false);
+      setError("Bảng không còn khả dụng hoặc bạn đã mất quyền truy cập.");
+    }
+    function schedule() {
+      clearTimeout(timer);
+      timer = setTimeout(load, 250);
+    }
+    async function load() {
+      if (!alive) return;
+      if (dragging.current) return schedule();
+      const request = ++generation;
+      try {
+        const [b, tasks, m, columns] = await Promise.all([
+          getBoard(id), getTasks(id), getMembers(id), getLists(id),
+        ]);
+        if (!alive || request !== generation) return;
+        if (dragging.current) return schedule();
+        const grouped = groupTasks(columns, tasks);
         setBoard(b);
-        setLists(groupTasks(columns, tasks));
+        setLists(grouped);
         setMembers(m);
-      })
-      .catch((e) => alive && setError(e.message))
-      .finally(() => alive && setLoading(false));
-
+        setRevision((n) => n + 1);
+      } catch (e) {
+        if (!alive || request !== generation) return;
+        if (e.status === 403 || e.status === 404) return revoke();
+        setError(e.message);
+      } finally {
+        if (alive) setLoading(false);
+      }
+    }
+    load();
+    const stop = watchBoard(id, schedule, revoke);
     return () => {
       alive = false;
+      clearTimeout(timer);
+      stop();
     };
   }, [id]);
 
@@ -159,7 +205,7 @@ function BoardContent({ id }) {
   }
 
   const onDragEnd = async ({ source, destination, type }) => {
-    if (readOnly || !destination) return;
+    if (readOnly || filtering || !destination) return;
     if (source.droppableId === destination.droppableId && source.index === destination.index) {
       return;
     }
@@ -331,6 +377,8 @@ function BoardContent({ id }) {
         </p>
       )}
 
+      {board && <TaskFilter filter={filter} setFilter={setFilter} members={members}
+        active={filtering} count={visible.reduce((n, l) => n + l.cards.length, 0)} />}
       {loading ? (
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[0, 1, 2, 3].map((c) => (
@@ -338,21 +386,22 @@ function BoardContent({ id }) {
           ))}
         </div>
       ) : (
-        <DragDropContext onDragEnd={onDragEnd}>
+        <DragDropContext onDragStart={() => { dragging.current = true; }}
+          onDragEnd={(result) => { dragging.current = false; onDragEnd(result); }}>
           <Droppable droppableId="columns" direction="horizontal" type="COLUMN">
             {(area) => (
               <div ref={area.innerRef} {...area.droppableProps}
                 className="mt-6 flex items-start gap-4 overflow-x-auto pb-32">
-                {lists.map((list, index) => (
+                {visible.map((list, index) => (
                   <Draggable key={list.id} draggableId={`column-${list.id}`} index={index}
-                    isDragDisabled={readOnly || savingLists}>
+                    isDragDisabled={readOnly || filtering || savingLists}>
                     {(drag) => (
                       <div ref={drag.innerRef} {...drag.draggableProps} className="shrink-0">
                         <Column
                           today={today}
                           list={list}
                           dragHandle={drag.dragHandleProps}
-                          readOnly={readOnly || savingLists}
+                          readOnly={readOnly || filtering || savingLists}
                           onRename={() => setDialog({ action: "rename", list })}
                           onToggleDone={() => saveColumns(() => editList(id, list.id, { isDone: !list.is_done }))}
                           onDelete={() => setDialog({ action: "delete", list })}
@@ -366,7 +415,7 @@ function BoardContent({ id }) {
                   </Draggable>
                 ))}
                 {area.placeholder}
-                {!readOnly && (
+                {!readOnly && !filtering && (
                   <button className="shrink-0 border border-dashed border-neon px-5 py-3 text-neon hover:bg-neon/10"
                     disabled={savingLists} onClick={() => setDialog({ action: "add" })}>
                     + Thêm cột
@@ -417,6 +466,7 @@ function BoardContent({ id }) {
           readOnly={readOnly}
           onClose={() => setOpenId(null)}
           onEdit={editCard}
+          revision={revision}
           onMove={moveTo}
           onAssign={assignCard}
           onRemove={(card) => setConfirmCard(card)}
@@ -441,7 +491,8 @@ function BoardContent({ id }) {
 
 function Board() {
   const { id } = useParams();
-  return <BoardContent key={id} id={id} />;
+  const location = useLocation();
+  return <BoardContent key={location.key} id={id} />;
 }
 
 export default Board;

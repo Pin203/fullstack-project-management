@@ -1,4 +1,5 @@
 import Deadline from "./Deadline";
+import Labels from "./Labels";
 import { useEffect, useRef, useState } from "react";
 import { Draggable } from "@hello-pangea/dnd";
 import { ArrowRightIcon, EditIcon, MoreIcon, TrashIcon } from "./Icons";
@@ -40,6 +41,7 @@ function TaskCard({ today, done, card, index, readOnly, onOpen, onMoveNext, onRe
             className="min-w-0 flex-1 text-left focus:outline-none"
           >
             <span className="block break-words font-medium leading-snug text-ink transition-colors group-hover:text-white">
+              <Labels selected={card.labels} />
               {card.title}
             </span>
             {card.startDate && <span className="mt-2 block text-xs text-dim">Bắt đầu · {card.startDate.split("-").reverse().join("/")}</span>}
