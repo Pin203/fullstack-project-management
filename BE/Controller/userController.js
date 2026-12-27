@@ -73,6 +73,7 @@ async function login(req, res) {
 // Đăng nhập (hoặc đăng ký lần đầu) bằng Google.
 // Frontend gửi lên "credential" (ID token do Google cấp), backend hỏi lại Google để xác minh.
 async function googleLogin(req, res) {
+  if (!process.env.GOOGLE_CLIENT_ID?.trim()) return res.status(503).json({ message: "Đăng nhập Google chưa được cấu hình" });
   try {
     const { credential } = req.body;
     if (!credential) {
