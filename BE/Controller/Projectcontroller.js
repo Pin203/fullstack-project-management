@@ -20,14 +20,19 @@ async function getProject(req, res) {
         return serverError(res, err);
     }
 }
+function projectName(value) {
+  const name = typeof value === "string" ? value.trim() : "";
+  return [...name].length <= 255 ? name : "";
+}
+
 async function createProject(req, res) {
   try {
     const id = req.body.id ?? randomUUID();
-    const name = typeof req.body.name === "string" ? req.body.name.trim() : "";
+    const name = projectName(req.body.name);
     if (typeof id !== "string" || !id.trim() || id.length > 36) {
       return res.status(400).json({ message: "ID dự án không hợp lệ" });
     }
-    if (!name || [...name].length > 255) {
+    if (!name) {
       return res.status(400).json({ message: "Tên dự án cần từ 1 đến 255 ký tự" });
     }
     await Projectmodel.creatproject(id, name, req.workspaceId);
@@ -39,24 +44,23 @@ async function createProject(req, res) {
 }
 
 async function updateproject(req, res) {
-    try {
-        // lấy giá trị
-        const { name,id} = req.body;
-        // gửi xuống model
-        if (!id) {
-            return res.status(400).json({ error: "Thiếu ID dự án" });
-        }
-       const affected =  await Projectmodel.updateproject(name,id);
-
-        if (affected === 0) {
-            return res.status(404).json({ message: "Không tìm thấy project để cập nhật" });
-        }
-        res.status(200).json({ message: "update thành công" });
-    } catch (err) {
-        return serverError(res, err);
+  try {
+    const { id } = req.body;
+    if (!id) return res.status(400).json({ error: "Thiếu ID dự án" });
+    const name = projectName(req.body.name);
+    if (!name) {
+      return res.status(400).json({ message: "Tên dự án cần từ 1 đến 255 ký tự" });
     }
-
+    const affected = await Projectmodel.updateproject(name, id);
+    if (affected === 0) {
+      return res.status(404).json({ message: "Không tìm thấy dự án để cập nhật" });
+    }
+    return res.status(200).json({ message: "Cập nhật dự án thành công" });
+  } catch (err) {
+    return serverError(res, err);
+  }
 }
+
 async function deleteproject(req, res) {
   try {
     const {id} = req.params;
