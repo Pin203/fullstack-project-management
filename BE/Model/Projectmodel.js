@@ -22,12 +22,33 @@ async function updateproject(name,id) {
      )
      return result.affectedRows
 }
-async function deleteproject(id) {
-  const [result] = await pool.query(
-    "DELETE FROM projects WHERE id = ?",
-    [id]
-  );
-  return result.affectedRows;
+async function deleteproject(id, workspaceId) {
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    // Khóa workspace trước để hai yêu cầu xóa không cùng thấy hai dự án.
+    await conn.query("SELECT id FROM workspaces WHERE id = ? FOR UPDATE", [workspaceId]);
+    const [projects] = await conn.query(
+      "SELECT id, id = ? AS target FROM projects WHERE workspace_id = ? FOR UPDATE",
+      [id, workspaceId]
+    );
+    if (!projects.some((row) => row.target)) {
+      await conn.rollback();
+      return "missing";
+    }
+    if (projects.length === 1) {
+      await conn.rollback();
+      return "last";
+    }
+    await conn.query("DELETE FROM projects WHERE id = ? AND workspace_id = ?", [id, workspaceId]);
+    await conn.commit();
+    return "deleted";
+  } catch (err) {
+    await conn.rollback();
+    throw err;
+  } finally {
+    conn.release();
+  }
 }
 module.exports = {
   getProjecByworks,
