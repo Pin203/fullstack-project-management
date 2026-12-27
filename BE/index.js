@@ -11,13 +11,6 @@ app.use(express.json({ limit: "100kb" }));
 app.use(require("./Middleware/boardEvents").publishChanges);
 
 
-// Test kết nối database ngay lúc khởi động
-pool.query("SELECT 1")
-  .then(() => console.log("Ket noi MySQL thanh cong"))
-  .catch((err) => console.error("Lỗi kết nối MySQL", err.code));
-
-
-
 // Mọi URL
 const taskRouter = require("./Router/Taskrouter");
 app.use("/api/tasks", taskRouter);
@@ -47,9 +40,38 @@ app.use((err, req, res, next) => {
   return serverError(res, err);
 });
 
-app.get("/healthz", (_req, res) => res.sendStatus(200));
+// Các lần kiểm tra đồng thời dùng chung một truy vấn khi MySQL phản hồi chậm.
+let pending;
+async function checkConnection() {
+  pending ??= pool.query({ sql: "SELECT 1", timeout: 3000 })
+    .finally(() => { pending = undefined; });
+  let timer;
+  try {
+    await Promise.race([
+      pending,
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error("Database timeout")), 4000);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+app.get("/healthz", async (_req, res) => {
+  res.set("Cache-Control", "no-store");
+  try {
+    await checkConnection();
+    res.sendStatus(200);
+  } catch {
+    res.sendStatus(503);
+  }
+});
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-  console.log(`Server chay tai http://localhost:${PORT}`);
+checkConnection().then(() => {
+  app.listen(PORT, () => console.log("API sẵn sàng trên cổng", PORT));
+}).catch((err) => {
+  console.error("Không thể khởi động API. Kiểm tra kết nối MySQL.", err.code);
+  process.exit(1);
 });
