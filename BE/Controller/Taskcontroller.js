@@ -52,7 +52,7 @@ async function createTask(req, res) {
     if (!created) return res.status(400).json({ message: "Cột hoặc vị trí không hợp lệ" });
 
 
-    res.status(201).json({ id: taskId, message: "Tạo task thành công" });
+    res.status(201).json({ id: taskId, created_at: created.created_at, message: "Tạo task thành công" });
   } catch (err) {
     return serverError(res, err);
   }
