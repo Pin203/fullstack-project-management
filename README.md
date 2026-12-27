@@ -66,7 +66,7 @@ cd demotreo
 
 ### 2. Tạo database
 
-Tạo database tên `treollo`, sau đó tạo các bảng theo mục [Database](#database).
+Tạo database trống tên `treollo`, chọn database đó trong phpMyAdmin và nhập `BE/sql/init.sql` một lần.
 
 ### 3. Chạy Backend
 
@@ -118,16 +118,9 @@ Mở địa chỉ Vite in ra terminal (mặc định `http://localhost:5173`).
 
 ## Database
 
-| Bảng | Cột chính | Ghi chú |
-|---|---|---|
-| `users` | id, name, email, password, created_at | Mật khẩu lưu dạng bcrypt |
-| `workspaces` | id, name, created_at | |
-| `memberships` | id, user_id, workspace_id, role | Nối users ↔ workspaces, `role`: admin / member / viewer |
-| `invitations` | id, email, workspace_id, role, invited_by | Lời mời chờ cho email chưa có tài khoản |
-| `projects` | id, name, workspace_id | Thuộc 1 workspace |
-| `boards` | id, name, project_id | Thuộc 1 project |
-| `tasks` | id, title, status, board_id, assignee_id, created_at | Thuộc 1 board, giao cho 1 user |
-| `comments` | id, content, task_id, user_id, created_at | Thuộc 1 task |
+Bản cài mới có 12 bảng và view `board_access`, không chứa dữ liệu mẫu. Không chạy lại các migration đã có trong bản khởi tạo.
+
+Với database đang sử dụng, hãy sao lưu và chỉ chạy các bước nâng cấp còn thiếu theo từng PR. Không nhập `init.sql`.
 
 ## API
 
@@ -146,7 +139,7 @@ Mọi đóng góp đều được hoan nghênh: fork dự án, tạo nhánh mớ
 ## Giấy phép
 
 Chưa chọn giấy phép. Thêm file `LICENSE` (ví dụ MIT) nếu muốn mở mã nguồn.
-### Cột tùy chỉnh theo board
+### Cột tùy chỉnh theo board (chỉ nâng cấp database cũ chưa có lists)
 
 Trước khi khởi động phiên bản này, dừng ghi dữ liệu và sao lưu cả cấu trúc lẫn dữ liệu. Kiểm tra `DB_NAME` và thông tin kết nối trong `BE/.env`. Nên thử trên bản sao trước.
 

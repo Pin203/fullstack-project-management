@@ -17,7 +17,6 @@ async function createWork(req, res) {
     // Gọi model và chỉ truyền name và userId xuống, để MySQL tự lo phần ID
     
     const workspaceId = crypto.randomUUID();
-    console.log("--> Đang tạo workspace:", { workspaceId, name, userId });
     await Workspacemodel.createWorkspaces(workspaceId, name, userId);
  
     res.status(201).json({ message: "Tạo không gian thành công" });

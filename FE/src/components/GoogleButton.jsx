@@ -7,6 +7,7 @@ import { setAuth } from "../utils/auth";
 // text: "signin_with" (Đăng nhập với Google) hoặc "signup_with" (Đăng ký với Google)
 function GoogleButton({ text = "signin_with", onError }) {
   const navigate = useNavigate();
+  if (!import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim()) return null;
 
   async function handleSuccess(credentialResponse) {
     try {

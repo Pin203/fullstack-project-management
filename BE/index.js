@@ -1,12 +1,11 @@
 const { serverError } = require("./utils/serverError");
 require("dotenv").config();
 const express = require("express");
-const cors = require("cors");
 const pool = require("./config/db");
 const app = express();
 app.disable("x-powered-by");
 // Cho phép trình duyệt/frontend gọi được API
-app.use(cors());
+require("./config/security")(app);
 // Cho phép đọc dữ liệu JSON gửi lên qua req.body
 app.use(express.json({ limit: "100kb" }));
 app.use(require("./Middleware/boardEvents").publishChanges);
@@ -15,7 +14,7 @@ app.use(require("./Middleware/boardEvents").publishChanges);
 // Test kết nối database ngay lúc khởi động
 pool.query("SELECT 1")
   .then(() => console.log("Ket noi MySQL thanh cong"))
-  .catch((err) => console.log("Loi ket noi:", err.message));
+  .catch((err) => console.error("Lỗi kết nối MySQL", err.code));
 
 
 
