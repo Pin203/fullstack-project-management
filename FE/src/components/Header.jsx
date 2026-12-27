@@ -15,7 +15,7 @@ function Header({ user }) {
 
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-void/85 backdrop-blur-md">
-      <div className="relative mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+      <div className="relative mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6">
         {/* Vạch neon nằm trên đường viền, ngay dưới logo */}
         <span
           className="absolute -bottom-px left-4 h-px w-28 bg-neon shadow-glow-sm sm:left-6"
@@ -44,15 +44,11 @@ function Header({ user }) {
             <SearchBox />
           </div>
         )}
-        {user && (
-          <div>
-            <Inbox />
-          </div>
-        )}
 
         {/* Bên phải: avatar, tên, nút đăng xuất */}
         {user && (
-          <div className="flex shrink-0 items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            <Inbox />
             <Link to="/profile" aria-label="Hồ sơ cá nhân" title="Hồ sơ cá nhân"
               className="flex items-center gap-2.5 rounded-full border border-line bg-panel/70 p-1 hover:border-neon md:pr-3">
               <Avatar name={user.name} src={user.avatar} />
