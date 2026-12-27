@@ -48,6 +48,8 @@ app.use((err, req, res, next) => {
   return serverError(res, err);
 });
 
+app.get("/healthz", (_req, res) => res.sendStatus(200));
+
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log(`Server chay tai http://localhost:${PORT}`);

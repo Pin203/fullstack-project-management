@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: cap-api
+    runtime: node
+    plan: free
+    rootDir: BE
+    buildCommand: npm ci --omit=dev
+    startCommand: node scripts/checkDatabase.js && npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: TRUST_PROXY
+        value: "1"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: APP_URL
+        sync: false
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        sync: false
+      - key: DB_NAME
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
