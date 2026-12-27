@@ -9,7 +9,7 @@ import {
   removeMember,
 } from "../api";
 import { ConfirmModal } from "../components/DialogModal";
-import { ArrowLeftIcon, TrashIcon } from "../components/Icons";
+import { ArrowLeftIcon, LogoutIcon, TrashIcon } from "../components/Icons";
 import Avatar from "../components/Avatar";
 import { getSavedUser } from "../utils/auth";
 
@@ -218,12 +218,9 @@ function Members() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-2">
                   {isOwner && !isMe && m.role === "admin" && (
                     <button className="text-xs text-neon" onClick={() => setSuccessor(m)}>Chuyển quyền sở hữu</button>
-                  )}
-                  {isMe && !isAdmin && (
-                    <button className="text-xs text-magenta" onClick={() => setConfirmTarget(m)}>Rời workspace</button>
                   )}
                   {isAdmin && !m.is_owner && (isOwner || isMe || m.role !== "admin") ? (
                     <>
@@ -239,20 +236,32 @@ function Members() {
                           </option>
                         ))}
                       </select>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmTarget(m)}
-                        className="inline-flex items-center gap-1 font-mono text-xs text-dim transition-colors hover:text-magenta"
-                        title={isMe ? "Rời workspace" : `Xóa ${m.name}`}
-                      >
-                        <TrashIcon className="h-3.5 w-3.5" />
-                        <span>{isMe ? "Rời workspace" : "Xóa"}</span>
-                      </button>
+                      {!isMe && (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmTarget(m)}
+                          className="inline-flex items-center gap-1 font-mono text-xs text-dim transition-colors hover:text-magenta"
+                          title={`Xóa ${m.name}`}
+                        >
+                          <TrashIcon className="h-3.5 w-3.5" />
+                          <span>Xóa</span>
+                        </button>
+                      )}
                     </>
                   ) : (
                     <span className="border border-line bg-void px-2.5 py-0.5 font-mono text-[11px] text-ink">
                       {m.is_owner ? "Chủ sở hữu" : roleLabel(m.role)}
                     </span>
+                  )}
+                  {isMe && !m.is_owner && (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmTarget(m)}
+                      className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-magenta/30 bg-magenta/10 px-3 text-xs font-semibold text-rose-300 transition-colors hover:border-magenta/70 hover:bg-magenta/20 hover:text-rose-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-magenta"
+                    >
+                      <LogoutIcon className="size-4" />
+                      Rời workspace
+                    </button>
                   )}
                 </div>
               </li>
