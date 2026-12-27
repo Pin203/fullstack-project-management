@@ -9,9 +9,15 @@ async function getWorkspaces(req, res) {
     return serverError(res, err);
   }
 }
+function workspaceName(value) {
+  const name = typeof value === "string" ? value.trim() : "";
+  return [...name].length <= 255 ? name : "";
+}
+
 async function createWork(req, res) {
   try {
-    const { name } = req.body; // Chỉ cần nhận name từ frontend gửi lên
+    const name = workspaceName(req.body?.name);
+    if (!name) return res.status(400).json({ message: "Tên workspace cần từ 1 đến 255 ký tự" });
     const userId = req.userId;  // Lấy ID của user đang đăng nhập từ middleware auth
 
     // Gọi model và chỉ truyền name và userId xuống, để MySQL tự lo phần ID
@@ -26,11 +32,10 @@ async function createWork(req, res) {
 }
 async function updateWork(req, res) {
   try {
-    const { name, id } = req.body; // Đã bổ sung lấy thêm id từ body
-    
-    if (!id || !name) {
-      return res.status(400).json({ message: "Thiếu id hoặc tên workspace" });
-    }
+    const id = req.body?.id;
+    const name = workspaceName(req.body?.name);
+    if (!id) return res.status(400).json({ message: "Thiếu ID workspace" });
+    if (!name) return res.status(400).json({ message: "Tên workspace cần từ 1 đến 255 ký tự" });
 
     const affected = await Workspacemodel.updateWorkspaces(name, id); // Truyền đủ cả name và id xuống Model
      
