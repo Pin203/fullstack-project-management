@@ -66,6 +66,9 @@ async function deleteproject(req, res) {
       return res.status(409).json({ message: "Workspace cần giữ ít nhất một dự án" });
     }
 
+    if (result === "hasBoards") {
+      return res.status(409).json({ message: "Dự án vẫn còn bảng. Hãy chuyển hoặc xóa các bảng trước khi xóa dự án." });
+    }
     if (result === "missing") {
       return res.status(404).json({ message: "Không tìm thấy project để xóa" });
     }
