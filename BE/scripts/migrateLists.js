@@ -17,6 +17,11 @@ async function migrate(conn, apply = false) {
   const board = field("boards", "id");
   const ref = field("tasks", "board_id");
   const column = field("tasks", "list_id");
+  const listId = field("lists", "id");
+  // Giữ nguyên collation của bảng cũ khi nâng cấp dở dang.
+  const listType = listId
+    ? `CHAR(36) CHARACTER SET ${listId.charset} COLLATE ${listId.coll}`
+    : "CHAR(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci";
   const hasLists = fields.some((f) => f.tbl === "lists");
   check(board && ref && field("tasks", "status") && field("tasks", "position"), "Thiếu cột của boards/tasks");
   check(/^(var)?char\(\d+\)$/i.test(board.kind) && /^\w+$/.test(board.charset) &&
@@ -24,9 +29,11 @@ async function migrate(conn, apply = false) {
     "Cần đối chiếu kiểu và collation của boards.id, tasks.board_id");
   const engines = await rows("SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('boards','tasks')");
   check(engines.every((r) => r.ENGINE === "InnoDB"), "Cần InnoDB");
-  check(!hasLists || (field("lists", "id")?.kind === "char(36)" && field("lists", "id").charset === "ascii" && field("lists", "board_id")?.kind === board.kind && ["legacy_status","board_id","is_done","position","name"].every((c) => field("lists", c))),
+  check(!hasLists || (listId?.kind === "char(36)" &&
+    ["ascii", "utf8mb4"].includes(listId.charset) && /^\w+$/.test(listId.coll) &&
+    field("lists", "board_id")?.kind === board.kind && ["legacy_status","board_id","is_done","position","name"].every((c) => field("lists", c))),
     "Đã có bảng lists khác cấu trúc");
-  check(!column || (hasLists && column.kind === "char(36)" && column.charset === "ascii"),
+  check(!column || (hasLists && column.kind === "char(36)" && column.coll === listId.coll),
     "Đã có tasks.list_id khác cấu trúc");
   check(!(await rows("SELECT t.id FROM tasks t LEFT JOIN boards b ON b.id=t.board_id WHERE b.id IS NULL LIMIT 1")).length,
     "Có thẻ thiếu board");
@@ -42,7 +49,7 @@ async function migrate(conn, apply = false) {
 
   if (!hasLists) {
     await conn.query(`CREATE TABLE lists (
-      id CHAR(36) CHARACTER SET ascii PRIMARY KEY,
+      id ${listType} PRIMARY KEY,
       board_id ${board.kind} CHARACTER SET ${board.charset} COLLATE ${board.coll} NOT NULL,
       name VARCHAR(100) NOT NULL,
       position INT UNSIGNED NOT NULL,
@@ -53,7 +60,7 @@ async function migrate(conn, apply = false) {
       FOREIGN KEY (board_id) REFERENCES boards(id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
   }
-  if (!column) await conn.query("ALTER TABLE tasks ADD COLUMN list_id CHAR(36) CHARACTER SET ascii NULL");
+  if (!column) await conn.query(`ALTER TABLE tasks ADD COLUMN list_id ${listType} NULL`);
 
   await conn.beginTransaction();
   try {
@@ -88,7 +95,7 @@ async function migrate(conn, apply = false) {
   const fk = await rows(`SELECT 1 FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA=DATABASE()
     AND TABLE_NAME='tasks' AND COLUMN_NAME='list_id' AND REFERENCED_TABLE_NAME='lists'`);
   if (!fk.length) {
-    await conn.query(`ALTER TABLE tasks MODIFY list_id CHAR(36) CHARACTER SET ascii NOT NULL,
+    await conn.query(`ALTER TABLE tasks MODIFY list_id ${listType} NOT NULL,
       ADD CONSTRAINT fk_tasks_board_list FOREIGN KEY (board_id,list_id)
       REFERENCES lists(board_id,id) ON DELETE RESTRICT`);
   }
