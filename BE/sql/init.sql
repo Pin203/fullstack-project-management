@@ -80,11 +80,11 @@ CREATE TABLE `board_members` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 CREATE TABLE `lists` (
-  `id` char(36) CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL,
+  `id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
   `board_id` varchar(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
   `name` varchar(100) NOT NULL,
-  `position` int(10) unsigned NOT NULL,
-  `is_done` tinyint(1) NOT NULL DEFAULT 0,
+  `position` int unsigned NOT NULL,
+  `is_done` tinyint NOT NULL DEFAULT 0,
   `legacy_status` varchar(32) DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`id`),
@@ -99,9 +99,9 @@ CREATE TABLE `tasks` (
   `board_id` varchar(36) NOT NULL,
   `assignee_id` varchar(36) DEFAULT NULL,
   `created_at` datetime DEFAULT current_timestamp(),
-  `position` int(11) NOT NULL DEFAULT 0,
+  `position` int NOT NULL DEFAULT 0,
   `description` text DEFAULT NULL,
-  `list_id` char(36) CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL,
+  `list_id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
   `due_date` date DEFAULT NULL,
   `start_date` date DEFAULT NULL,
   `assignment_notice` char(36) DEFAULT NULL,
@@ -119,10 +119,10 @@ CREATE TABLE `tasks` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 CREATE TABLE `task_checklist` (
-  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
   `task_id` varchar(36) NOT NULL,
   `title` varchar(255) NOT NULL,
-  `done` tinyint(1) NOT NULL DEFAULT 0,
+  `done` tinyint NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
   KEY `task_id` (`task_id`),
   CONSTRAINT `task_checklist_ibfk_1` FOREIGN KEY (`task_id`) REFERENCES `tasks` (`id`) ON DELETE CASCADE
